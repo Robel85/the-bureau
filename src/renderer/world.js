@@ -407,14 +407,24 @@
       x1: teamBlock.x + teamBlock.cols * SLOT_W,
       y1: teamBlock.y + teamBlock.rows * SLOT_H,
     }));
-    const right = plan.cols - 3;
+    // Same margins as the teams (OPEN_SPACE_LEFT on the left, mirrored on the right). In each row of
+    // pods, every free stretch beside the teams takes as many pods as fit, as one group centred in
+    // it with one tile between pods, so pods line up evenly instead of on a grid of their own.
+    const left = OPEN_SPACE_LEFT;
+    const right = plan.cols - 1 - OPEN_SPACE_LEFT; // last column a pod's glass may use
     const bottom = rows - 2;
     const pods = [];
     for (let y0 = plan.top; y0 + POD_CELL_H <= bottom; y0 += POD_CELL_H) {
-      for (let x0 = OPEN_SPACE_LEFT; x0 + POD_CELL_W <= right; x0 += POD_CELL_W) {
-        const cell = { x0, y0, x1: x0 + POD_CELL_W - 1, y1: y0 + POD_CELL_H - 1 };
-        const overlaps = taken.some((area) => cell.x0 <= area.x1 && cell.x1 >= area.x0 && cell.y0 <= area.y1 && cell.y1 >= area.y0);
-        if (!overlaps) pods.push(buildPod(x0, y0, set));
+      const free = (x) => !taken.some((area) => x >= area.x0 && x <= area.x1 && y0 <= area.y1 && y0 + POD_CELL_H - 1 >= area.y0);
+      for (let x = left; x <= right; x++) {
+        if (!free(x)) continue;
+        let end = x;
+        while (end + 1 <= right && free(end + 1)) end++;
+        const length = end - x + 1;
+        const count = Math.floor((length + 1) / POD_CELL_W);
+        const start = x + Math.floor((length - (count * POD_CELL_W - 1)) / 2);
+        for (let i = 0; i < count; i++) pods.push(buildPod(start + i * POD_CELL_W, y0, set));
+        x = end;
       }
     }
     return pods;
