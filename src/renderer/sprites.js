@@ -806,7 +806,9 @@
   }
 
   // the shortcuts, woven into rugs: [title, colour, lines of [key, action] pairs]
-  const HELP_RUG_COLORS = { walk: '#2f5d50', agents: '#2e4a7a', terminals: '#5b3a6e', view: '#6b4a24' };
+  // all rugs share one dark coffee tone with a gold border, so they don't compete with the status colours
+  const RUG_COLOR = '#4d3b30';
+  const HELP_RUG_COLORS = { walk: RUG_COLOR, agents: RUG_COLOR, terminals: RUG_COLOR, view: RUG_COLOR };
 
   function drawHelpRug(ctx, item) {
     const [title, lines] = window.I18n.t('helpRugs')[item.help];
@@ -952,7 +954,7 @@
     const w = item.w * TILE - 12;
     const h = item.h * TILE - 8;
     ctx.save();
-    ctx.fillStyle = '#7a2e2a';
+    ctx.fillStyle = RUG_COLOR;
     roundRect(ctx, x, y, w, h, 10);
     ctx.fill();
     ctx.strokeStyle = '#e8c48a';
@@ -1009,13 +1011,16 @@
     ctx.restore();
   }
 
+  // Warm, muted floors: green, blue and orange mean status in this office, so the rooms stay out of
+  // those hues, and the big open floor is a quiet background with fine joints instead of a checkerboard.
   const FLOOR_COLORS = {
     office: ['#c9a27a', '#c39b72'],
-    meeting: ['#5b6f8f', '#566a8a'],
-    lounge: ['#a9c4a0', '#a2bd99'],
-    hall: ['#f4f4f2', '#c9c9c6'],
-    open: ['#f4f4f2', '#c9c9c6'],
+    meeting: ['#aaa197', '#a59c92'],
+    lounge: ['#d9cdb5', '#d4c8af'],
+    hall: ['#ecebe6', '#e8e7e2'],
+    open: ['#ecebe6', '#e8e7e2'],
   };
+  const TILE_JOINTS = new Set(['hall', 'open']);
 
   const CHECKER_TILES = 2;
 
@@ -1027,6 +1032,11 @@
         const colors = FLOOR_COLORS[zone];
         ctx.fillStyle = colors[(Math.floor(x / CHECKER_TILES) + Math.floor(y / CHECKER_TILES)) % 2];
         ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        if (TILE_JOINTS.has(zone)) {
+          ctx.fillStyle = 'rgba(0,0,0,0.05)';
+          ctx.fillRect(x * TILE, y * TILE, TILE, 1);
+          ctx.fillRect(x * TILE, y * TILE, 1, TILE);
+        }
       }
     }
     for (const item of world.decor) if (item.kind === 'rug') drawDecor(ctx, item);
