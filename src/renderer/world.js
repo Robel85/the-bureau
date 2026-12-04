@@ -3,7 +3,18 @@
   const TILE = 32;
   const MIN_COLS = 52;
   const MAX_COLS = 140;
-  const OPEN_SPACE_TOP = 13;
+  // The rooms along the top grow with the open space so they stay about 30 % of the office height
+  // (10, 14 or 18 rows). The open space starts below their wall and the two-row hall.
+  const ROOM_HEIGHTS = [10, 14, 18];
+  const ROOMS_SHARE = 0.3; // the rooms (with their wall) take about this share of the office height
+
+  // the room height that brings the rooms closest to ROOMS_SHARE of the office for an open space this tall
+  function roomHeightFor(openSpaceRows) {
+    const ideal = (ROOMS_SHARE * (3 + openSpaceRows) - 1) / (1 - ROOMS_SHARE);
+    return ROOM_HEIGHTS.reduce((best, height) => (Math.abs(height - ideal) < Math.abs(best - ideal) ? height : best));
+  }
+  const openSpaceTop = (roomHeight) => roomHeight + 3;
+  const GOLDEN = 1.618; // the lounge is this much wider than the office and the meeting room
   const OPEN_SPACE_LEFT = 3; // a free column along both side walls, for plants and the way along them
   const SLOT_W = 5;
   const SLOT_H = 5;
@@ -22,7 +33,7 @@
 
   const RESERVED_DESKS = 2;
 
-  function planSpaces(agents, memory = {}, cols = MIN_COLS) {
+  function planSpaces(agents, memory = {}, cols = MIN_COLS, roomHeight = ROOM_HEIGHTS[0]) {
     const openSpaceRight = cols - 3; // the same free column along the right wall as along the left
     const sorted = [...agents].sort(
       (a, b) => a.spaceNumber - b.spaceNumber || a.tabNumber - b.tabNumber || a.paneId.localeCompare(b.paneId),
@@ -35,7 +46,8 @@
 
     const blocks = [];
     let x = OPEN_SPACE_LEFT;
-    let y = OPEN_SPACE_TOP;
+    const top = openSpaceTop(roomHeight);
+    let y = top;
     let bandHeight = 0;
     [...groups.values()].forEach((group, colorIndex) => {
       const members = assignSeats(group, memory);
@@ -53,15 +65,16 @@
       bandHeight = Math.max(bandHeight, SIGN_ROWS + rows * SLOT_H);
     });
     for (const spaceId of Object.keys(memory)) if (!groups.has(spaceId)) delete memory[spaceId];
-    const bottom = Math.max(y + bandHeight, OPEN_SPACE_TOP + 3 * SLOT_H);
-    return { cols, blocks, bottom, signature: JSON.stringify({ cols, blocks }) };
+    const bottom = Math.max(y + bandHeight, top + 3 * SLOT_H);
+    return { cols, blocks, bottom, roomHeight, top, signature: JSON.stringify({ cols, roomHeight, blocks }) };
   }
 
   function planForAspect(agents, memory, aspect) {
     let best = null;
     let bestScale = 0;
     for (let cols = MIN_COLS; cols <= MAX_COLS; cols += 2) {
-      const plan = planSpaces(agents, memory, cols);
+      const draft = planSpaces(agents, memory, cols);
+      const plan = planSpaces(agents, memory, cols, roomHeightFor(draft.bottom - draft.top));
       const fitScale = Math.min(aspect / cols, 1 / (plan.bottom + 2));
       if (fitScale >= bestScale * (1 - 1e-6)) {
         best = plan;
@@ -94,15 +107,17 @@
   function buildWorld(plan = planSpaces([])) {
     const rows = plan.bottom + 2;
     const COLS = plan.cols;
-    const ROOM = Math.max(MIN_ROOM_WIDTH, Math.round(COLS / 4));
-    const OFFICE_RIGHT = ROOM - 1;
+    const ROOM = Math.max(MIN_ROOM_WIDTH, Math.round(COLS / (2 + GOLDEN)));
+    const H = plan.roomHeight; // row of the wall below the rooms
+    const TOP = plan.top;    const OFFICE_RIGHT = ROOM - 1;
     const MEETING_LEFT = COLS - ROOM;
     const O = Math.floor((ROOM - 13) / 2);
     const M = MEETING_LEFT + Math.floor((ROOM - 14) / 2) - 32;
-    const OFFICE_DOOR = { x: 6 + O, y: 10 };
-    const BOSS_CHAIR = { x: 6 + O, y: 3 };
-    const VISITOR_SPOT = { x: 6 + O, y: 5 };
-    const MEETING_DOOR = { x: 38 + M, y: 10 };
+    const OFFICE_DOOR = { x: 6 + O, y: H };
+    const OY = Math.floor((H - ROOM_HEIGHTS[0]) / 2); // taller rooms: furniture moves to the middle
+    const BOSS_CHAIR = { x: 6 + O, y: 3 + OY };
+    const VISITOR_SPOT = { x: 6 + O, y: 5 + OY };
+    const MEETING_DOOR = { x: 38 + M, y: H };
     const grid = Array.from({ length: rows }, () => new Array(COLS).fill(FLOOR));
     const decor = [];
 
@@ -125,8 +140,8 @@
     };
 
     wallRect(0, 0, COLS - 1, rows - 1);
-    wallRect(0, 0, OFFICE_RIGHT, 10);
-    wallRect(MEETING_LEFT, 0, COLS - 1, 10);
+    wallRect(0, 0, OFFICE_RIGHT, H);
+    wallRect(MEETING_LEFT, 0, COLS - 1, H);
     set(OFFICE_DOOR.x, OFFICE_DOOR.y, FLOOR);
     set(OFFICE_DOOR.x + 1, OFFICE_DOOR.y, FLOOR);
     set(MEETING_DOOR.x, MEETING_DOOR.y, FLOOR);
@@ -135,25 +150,25 @@
     set(entrance.x, entrance.y, FLOOR);
     set(entrance.x - 1, entrance.y, FLOOR);
 
-    for (let x = 4 + O; x <= 8 + O; x++) set(x, 4, DESK);
-    const bossDesk = { x: 4 + O, y: 4, w: 5 };
+    for (let x = 4 + O; x <= 8 + O; x++) set(x, 4 + OY, DESK);
+    const bossDesk = { x: 4 + O, y: 4 + OY, w: 5 };
     place('shelf', 1, 1, 3, 1);
     place('plant', OFFICE_RIGHT - 2, 1);
-    place('plant', 1, 8);
-    place('sofa', 9 + O, 6, 2, 2);
+    place('plant', 1, H - 2);
+    place('sofa', 9 + O, 6 + OY, 2, 2);
     decor[decor.length - 1].back = 'right';
-    decor.push({ kind: 'rug', legend: true, x: 2 + O, y: 7, w: 7, h: 3 });
+    decor.push({ kind: 'rug', legend: true, x: 2 + O, y: 7 + OY, w: 7, h: 3 });
 
-    const meetingTable = { x: 35 + M, y: 4, w: 8, h: 3 };
-    for (let x = meetingTable.x; x < meetingTable.x + meetingTable.w; x++) for (let y = 4; y <= 6; y++) set(x, y, TABLE);
+    const meetingTable = { x: 35 + M, y: 4 + OY, w: 8, h: 3 };
+    for (let x = meetingTable.x; x < meetingTable.x + meetingTable.w; x++) for (let y = meetingTable.y; y <= meetingTable.y + 2; y++) set(x, y, TABLE);
     const meetingSeats = [];
     for (let x = meetingTable.x; x < meetingTable.x + meetingTable.w; x++) {
-      meetingSeats.push({ x, y: 3, face: 'down', seat: true }, { x, y: 7, face: 'up', seat: true });
+      meetingSeats.push({ x, y: 3 + OY, face: 'down', seat: true }, { x, y: 7 + OY, face: 'up', seat: true });
     }
-    meetingSeats.push({ x: 34 + M, y: 5, face: 'right', seat: true }, { x: 43 + M, y: 5, face: 'left', seat: true });
+    meetingSeats.push({ x: 34 + M, y: 5 + OY, face: 'right', seat: true }, { x: 43 + M, y: 5 + OY, face: 'left', seat: true });
     place('whiteboard', 36 + M, 1, 6, 1);
-    place('plant', 33 + M, 9);
-    place('plant', 44 + M, 9);
+    place('plant', 33 + M, H - 1);
+    place('plant', 44 + M, H - 1);
 
     const LL = OFFICE_RIGHT + 1;
     const LR = MEETING_LEFT - 1;
@@ -197,8 +212,8 @@
     place('plant', LR, 9);
     // as many lounge seats as there are agents (at most LOUNGE_MAX_SEATS), so a small office keeps its open lounge
     const agentCount = plan.blocks.reduce((sum, block) => sum + block.members.filter(Boolean).length, 0);
-    const extraLoungeChairs = fillLoungeWithTables(LL, LR, C, decor, [...loungeChairs, ...loungeSeats], place, agentCount);
-    for (let x = LL; x <= LR; x++) if (x !== C - 1 && x !== C) set(x, 10, WALL);
+    const extraLoungeChairs = fillLoungeWithTables(LL, LR, C, decor, [...loungeChairs, ...loungeSeats], place, agentCount, H);
+    for (let x = LL; x <= LR; x++) if (x !== C - 1 && x !== C) set(x, H, WALL);
 
     const desks = [];
     const deskByKey = new Map();
@@ -246,21 +261,23 @@
       grid[y][x] !== FLOOR ||
       spaceAreas.some((area) => x >= area.x - 1 && x <= area.x + area.w && y >= area.y - 2 && y <= area.y + area.h) ||
       decor.some((item) => x >= item.x && x < item.x + (item.w || 1) && y >= item.y && y < item.y + (item.h || 1));
-    for (let y = OPEN_SPACE_TOP + 1; y < rows - 2; y += 4) {
+    for (let y = TOP + 1; y < rows - 2; y += 4) {
       for (const x of [1, COLS - 2]) if (!busy(x, y)) place('plant', x, y);
     }
-    for (const x of [1, COLS - 2]) if (!busy(x, 12)) place('plant', x, 12);
+    for (const x of [1, COLS - 2]) if (!busy(x, H + 2)) place('plant', x, H + 2);
 
     // waiting chairs along the hall wall right of my office door, up to the lounge door;
     // when they are all taken, further agents stand in the second lane
     const queueChairs = [];
-    for (let x = OFFICE_DOOR.x + 3; x <= C - 3; x += 2) queueChairs.push({ x, y: 11, face: 'down', seat: true });
+    for (let x = OFFICE_DOOR.x + 3; x <= C - 3; x += 2) queueChairs.push({ x, y: H + 1, face: 'down', seat: true });
     const queueSpots = [...queueChairs];
-    for (let x = OFFICE_DOOR.x + 4; queueSpots.length < 24; x += 2) queueSpots.push({ x, y: 12, face: 'left' });
+    for (let x = OFFICE_DOOR.x + 4; queueSpots.length < 24; x += 2) queueSpots.push({ x, y: H + 2, face: 'left' });
 
     return {
       cols: COLS,
       roomWidth: ROOM,
+      roomHeight: H,
+      openTop: TOP,
       rows,
       grid,
       decor,
@@ -274,7 +291,7 @@
       meetingTable,
       meetingSeats,
       meetingRooms: [
-        { id: 'main', shared: true, seats: meetingSeats, center: { x: meetingTable.x + meetingTable.w / 2, y: 5 } },
+        { id: 'main', shared: true, seats: meetingSeats, center: { x: meetingTable.x + meetingTable.w / 2, y: meetingTable.y + 1 } },
         ...pods,
       ],
       pods,
@@ -309,21 +326,23 @@
   const POD_CELL_H = 6;
 
   // A big office gets a big lounge: its free floor fills with small round tables for four, side by
-  // side in two rows (lounge rows 2–4 and 6–8, keeping rows 1, 5 and 9 and the way to the door
-  // free), until the lounge seats up to LOUNGE_MAX_SEATS agents.
+  // side in rows of three tiles (rows 2–4, 6–8, … as the room height allows, keeping rows 1, 5, 9, …
+  // and the way to the door free), until the lounge seats up to LOUNGE_MAX_SEATS agents.
   const LOUNGE_MAX_SEATS = 60;
 
-  function fillLoungeWithTables(left, right, centre, decor, seats, place, agentCount) {
+  function fillLoungeWithTables(left, right, centre, decor, seats, place, agentCount, wallRow) {
     const wanted = Math.min(LOUNGE_MAX_SEATS, agentCount);
     const taken = new Set();
     for (const item of decor) {
       for (let dy = 0; dy < (item.h || 1); dy++) for (let dx = 0; dx < (item.w || 1); dx++) taken.add(`${item.x + dx},${item.y + dy}`);
     }
     for (const seat of seats) taken.add(`${seat.x},${seat.y}`);
-    const isFree = (x, y) => x > left && x < right && !taken.has(`${x},${y}`) && !(x >= centre - 2 && x <= centre + 1 && y >= 8);
+    const isFree = (x, y) => x > left && x < right && !taken.has(`${x},${y}`) && !(x >= centre - 2 && x <= centre + 1 && y >= wallRow - 2);
     let total = seats.length;
     const chairs = [];
-    for (const tableY of [3, 7]) {
+    const tableRows = [];
+    for (let row = 3; row + 1 <= wallRow - 1; row += 4) tableRows.push(row); // 3, 7, 11, 15 as the room allows
+    for (const tableY of tableRows) {
       for (let tableX = left + 2; tableX <= right - 2 && total < wanted && total + 4 <= LOUNGE_MAX_SEATS; tableX += 1) {
         let fits = true;
         for (let x = tableX - 1; x <= tableX + 1 && fits; x++) {
@@ -340,7 +359,7 @@
         );
         total += 4;
         for (let x = tableX - 1; x <= tableX + 1; x++) for (let y = tableY - 1; y <= tableY + 1; y++) taken.add(`${x},${y}`);
-        tableX += 2; // the next table right next to it; chairs are walkable, rows 1, 5 and 9 stay free
+        tableX += 2; // the next table right next to it; chairs are walkable, the rows in between stay free
       }
     }
     return chairs;
@@ -391,7 +410,7 @@
     const right = plan.cols - 3;
     const bottom = rows - 2;
     const pods = [];
-    for (let y0 = OPEN_SPACE_TOP; y0 + POD_CELL_H <= bottom; y0 += POD_CELL_H) {
+    for (let y0 = plan.top; y0 + POD_CELL_H <= bottom; y0 += POD_CELL_H) {
       for (let x0 = OPEN_SPACE_LEFT; x0 + POD_CELL_W <= right; x0 += POD_CELL_W) {
         const cell = { x0, y0, x1: x0 + POD_CELL_W - 1, y1: y0 + POD_CELL_H - 1 };
         const overlaps = taken.some((area) => cell.x0 <= area.x1 && cell.x1 >= area.x0 && cell.y0 <= area.y1 && cell.y1 >= area.y0);
@@ -435,10 +454,10 @@
   }
 
   function zoneAt(x, y) {
-    if (x < this.roomWidth && y <= 10) return 'office';
-    if (x >= this.cols - this.roomWidth && y <= 10) return 'meeting';
-    if (y <= 10) return 'lounge';
-    if (y <= OPEN_SPACE_TOP - 1) return 'hall';
+    if (x < this.roomWidth && y <= this.roomHeight) return 'office';
+    if (x >= this.cols - this.roomWidth && y <= this.roomHeight) return 'meeting';
+    if (y <= this.roomHeight) return 'lounge';
+    if (y <= this.openTop - 1) return 'hall';
     return 'open';
   }
 
