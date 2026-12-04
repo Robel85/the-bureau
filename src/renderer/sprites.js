@@ -543,9 +543,7 @@
     }
     placed.push({ ...box, y: py });
 
-    ctx.shadowColor = 'rgba(0,0,0,0.28)';
-    ctx.shadowBlur = 4 / scale;
-    ctx.shadowOffsetY = 1 / scale;
+    floatShadow(ctx, scale);
     ctx.fillStyle = highlighted ? 'rgba(217,119,87,0.95)' : 'rgba(22,24,30,0.8)';
     roundRect(ctx, px - width / 2, py, width, height, floatRadius(height, scale));
     ctx.fill();
@@ -611,6 +609,27 @@
   // A rug in front of the desk of an agent who is away (on a break, in a meeting, at my door):
   // who sits here and the tab name, so I can click it to call the agent back. It lies on the floor
   // and shrinks with the office like the other rugs.
+  // a cup in outline, 8 wide with its handle, centred on y
+  function drawCupSymbol(ctx, left, y, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.3;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(left, y - 3);
+    ctx.lineTo(left + 0.6, y + 2.5);
+    ctx.quadraticCurveTo(left + 0.8, y + 3.5, left + 2, y + 3.5);
+    ctx.lineTo(left + 4, y + 3.5);
+    ctx.quadraticCurveTo(left + 5.2, y + 3.5, left + 5.4, y + 2.5);
+    ctx.lineTo(left + 6, y - 3);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(left + 6.2, y - 0.5, 1.8, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawDeskRug(ctx, desk, agent, onBreak) {
     const x = (desk.x - 1) * TILE + 6;
     const y = (desk.chair.y + 1) * TILE + 2;
@@ -646,14 +665,19 @@
     const twoLines = taskLines.length === 2;
     const whoY = twoLines ? y + 14 : y + 17.5;
     const taskFont = ctx.font;
-    const who = fit(onBreak ? `☕ ${agent.name}` : agent.name, 600, 10, 8);
+    // on a break a small cup (drawn, like the other activity symbols) stands between dot and name
+    const cupWidth = onBreak ? 12 : 0;
+    const who = fit(agent.name, 600, 10, 8);
     const whoWidth = ctx.measureText(who).width;
+    const nameX = x + w / 2 + 3 + cupWidth / 2;
+    const nameLeft = nameX - whoWidth / 2;
     ctx.fillStyle = STATUS_COLORS[agent.status] || STATUS_COLORS.unknown;
     ctx.beginPath();
-    ctx.arc(x + w / 2 - whoWidth / 2 - 6, whoY - 0.5, 3, 0, Math.PI * 2);
+    ctx.arc(nameLeft - cupWidth - 6, whoY - 0.5, 3, 0, Math.PI * 2);
     ctx.fill();
+    if (onBreak) drawCupSymbol(ctx, nameLeft - cupWidth + 1, whoY, '#e8c48a');
     ctx.fillStyle = '#e8c48a';
-    ctx.fillText(who, x + w / 2 + 3, whoY);
+    ctx.fillText(who, nameX, whoY);
     ctx.font = taskFont;
     ctx.fillStyle = '#fdf4e3';
     taskLines.forEach((line, index) => ctx.fillText(line, x + w / 2, twoLines ? y + 30 + index * 13 : y + 36));
@@ -707,9 +731,7 @@
     const height = size + 8 / scale;
     const arrow = 5 / scale;
     const top = tip - arrow - height;
-    ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = 4 / scale;
-    ctx.shadowOffsetY = 1 / scale;
+    floatShadow(ctx, scale);
     ctx.fillStyle = '#22c55e';
     roundRect(ctx, px - width / 2, top, width, height, height / 2);
     ctx.fill();
@@ -741,7 +763,9 @@
     ctx.strokeStyle = '#1f2937';
     ctx.lineWidth = 1 / scale;
     roundRect(ctx, px - width / 2, py - height, width, height, floatRadius(height, scale));
+    floatShadow(ctx, scale);
     ctx.fill();
+    ctx.shadowColor = 'transparent';
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(px - 4 / scale, py);
@@ -899,6 +923,15 @@
   // bubbles): a pill when it is one line high, else a fixed on-screen radius.
   function floatRadius(height, scale) {
     return Math.min(height / 2, 12 / scale);
+  }
+
+  // the one soft shadow everything floating casts (glows of lamps, screens and status lights are
+  // light, not shadow, and keep their own); what lies on the floor casts none
+  function floatShadow(ctx, scale) {
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 6 / scale;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 2 / scale;
   }
 
   // the one fine edge a rug gets instead of a frame
@@ -1093,6 +1126,8 @@
       ctx.font = '600 11px -apple-system, system-ui, sans-serif';
       ctx.fillStyle = '#fdf4e3';
       ctx.fillText(text, left + badge + 4.5, cy + 0.5);
+      // idle agents have a coffee: the same drawn cup as on the desk rugs
+      if (status === 'idle') drawCupSymbol(ctx, left + badge + 4.5 + ctx.measureText(text).width + 4, cy, '#fdf4e3');
     });
     ctx.restore();
   }
@@ -1406,9 +1441,7 @@
       const width = ctx.measureText(area.label).width + padX * 2;
       const x = area.x * TILE + 6;
       const y = area.y * TILE + 12 - height; // bottom edge on the cubicles' back wall, growing upwards
-      ctx.shadowColor = 'rgba(0,0,0,0.3)';
-      ctx.shadowBlur = 4 / scale;
-      ctx.shadowOffsetY = 1.5 / scale;
+      floatShadow(ctx, scale);
       ctx.fillStyle = SIGN_COLORS[area.colorIndex % SIGN_COLORS.length];
       roundRect(ctx, x, y, width, height, height / 2);
       ctx.fill();
@@ -2000,7 +2033,9 @@
         const height = (19 / scale) * fit;
         ctx.fillStyle = 'rgba(20,22,28,0.85)';
         roundRect(ctx, x - width / 2, y - height / 2, width, height, height / 2);
+        floatShadow(ctx, scale);
         ctx.fill();
+        ctx.shadowColor = 'transparent';
       }
       ctx.fillStyle = '#e5e7eb';
       ctx.fillText(sign.text, x, y);
