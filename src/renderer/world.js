@@ -4,7 +4,7 @@
   const MIN_COLS = 52;
   const MAX_COLS = 140;
   const OPEN_SPACE_TOP = 13;
-  const OPEN_SPACE_LEFT = 2;
+  const OPEN_SPACE_LEFT = 3; // a free column along both side walls, for plants and the way along them
   const SLOT_W = 5;
   const SLOT_H = 5;
   const BLOCK_GAP = 1;
@@ -23,7 +23,7 @@
   const RESERVED_DESKS = 2;
 
   function planSpaces(agents, memory = {}, cols = MIN_COLS) {
-    const openSpaceRight = cols - 2;
+    const openSpaceRight = cols - 3; // the same free column along the right wall as along the left
     const sorted = [...agents].sort(
       (a, b) => a.spaceNumber - b.spaceNumber || a.tabNumber - b.tabNumber || a.paneId.localeCompare(b.paneId),
     );
@@ -238,9 +238,18 @@
         }
       });
     }
-    for (let y = OPEN_SPACE_TOP + 1; y < rows - 2; y += 4) place('plant', COLS - 2, y);
     const pods = buildMeetingPods(plan, rows, set);
     placeHelpRugs(decor, spaceAreas, pods, COLS, rows);
+    // plants in the same rhythm along both side walls of the open space and at both ends of the
+    // hall, wherever they block neither a team, a meeting pod, a rug nor the way along the wall
+    const busy = (x, y) =>
+      grid[y][x] !== FLOOR ||
+      spaceAreas.some((area) => x >= area.x - 1 && x <= area.x + area.w && y >= area.y - 2 && y <= area.y + area.h) ||
+      decor.some((item) => x >= item.x && x < item.x + (item.w || 1) && y >= item.y && y < item.y + (item.h || 1));
+    for (let y = OPEN_SPACE_TOP + 1; y < rows - 2; y += 4) {
+      for (const x of [1, COLS - 2]) if (!busy(x, y)) place('plant', x, y);
+    }
+    for (const x of [1, COLS - 2]) if (!busy(x, 12)) place('plant', x, 12);
 
     // waiting chairs along the hall wall right of my office door, up to the lounge door;
     // when they are all taken, further agents stand in the second lane
@@ -352,6 +361,13 @@
       }),
     ];
     const free = (x) => !blocked.some((area) => x >= area.x0 && x <= area.x1 && top <= area.y1 && top + 2 >= area.y0);
+    // first choice: all four as one group centred on the entrance
+    const span = HELP_RUG_ORDER.length * (HELP_RUG_W + 1) - 1;
+    const start = Math.round(cols / 2 - span / 2);
+    if (start >= 1 && start + span - 1 <= cols - 3 && [...Array(span).keys()].every((dx) => free(start + dx))) {
+      HELP_RUG_ORDER.forEach((help, index) => decor.push({ kind: 'rug', help, x: start + index * (HELP_RUG_W + 1), y: top, w: HELP_RUG_W, h: 3 }));
+      return;
+    }
     const rugs = [...HELP_RUG_ORDER];
     let x = 1;
     while (rugs.length && x + HELP_RUG_W - 1 <= cols - 3) {
