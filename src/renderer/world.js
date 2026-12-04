@@ -264,7 +264,7 @@
         }
       });
     }
-    const pods = buildMeetingPods(plan, rows, set);
+    const pods = buildMeetingPods(plan, rows, set, agentCount);
     placeHelpRugs(decor, spaceAreas, pods, COLS, rows);
     // plants in the same rhythm along both side walls of the open space (every eighth row, the two
     // kinds alternating, mirrored left and right) and at both ends of the hall, wherever they block
@@ -412,34 +412,61 @@
     }
   }
 
-  function buildMeetingPods(plan, rows, set) {
+  // one pod per six agents, at least three and at most eight; more stood empty and made the open
+  // space look like a pattern
+  const podsFor = (agentCount) => Math.min(8, Math.max(3, Math.ceil(agentCount / 6)));
+
+  function buildMeetingPods(plan, rows, set, agentCount) {
     const taken = plan.blocks.map((teamBlock) => ({
       x0: teamBlock.x - 1,
       y0: teamBlock.y - 1,
       x1: teamBlock.x + teamBlock.cols * SLOT_W,
       y1: teamBlock.y + teamBlock.rows * SLOT_H,
     }));
-    // Same margins as the teams (OPEN_SPACE_LEFT on the left, mirrored on the right). In each row of
-    // pods, every free stretch beside the teams takes as many pods as fit, as one group centred in
-    // it with one tile between pods, so pods line up evenly instead of on a grid of their own.
+    // Same margins as the teams (OPEN_SPACE_LEFT on the left, mirrored on the right). The places a pod
+    // fits lie on one grid of cells, so the pods of a group line up in rows and columns.
     const left = OPEN_SPACE_LEFT;
     const right = plan.cols - 1 - OPEN_SPACE_LEFT; // last column a pod's glass may use
     const bottom = rows - 2;
-    const pods = [];
+    const freeTile = (x, y0) => x >= left && x <= right && !taken.some((area) => x >= area.x0 && x <= area.x1 && y0 <= area.y1 && y0 + POD_CELL_H - 1 >= area.y0);
+    const fits = (x0, y0) => [...Array(POD_CELL_W - 1).keys()].every((dx) => freeTile(x0 + dx, y0));
+    const spots = [];
     for (let y0 = plan.top; y0 + POD_CELL_H <= bottom; y0 += POD_CELL_H) {
-      const free = (x) => !taken.some((area) => x >= area.x0 && x <= area.x1 && y0 <= area.y1 && y0 + POD_CELL_H - 1 >= area.y0);
-      for (let x = left; x <= right; x++) {
-        if (!free(x)) continue;
-        let end = x;
-        while (end + 1 <= right && free(end + 1)) end++;
-        const length = end - x + 1;
-        const count = Math.floor((length + 1) / POD_CELL_W);
-        const start = x + Math.floor((length - (count * POD_CELL_W - 1)) / 2);
-        for (let i = 0; i < count; i++) pods.push(buildPod(start + i * POD_CELL_W, y0, set));
-        x = end;
+      for (let x0 = left; x0 + POD_CELL_W - 2 <= right; x0 += POD_CELL_W) if (fits(x0, y0)) spots.push({ x: x0, y: y0 });
+    }
+    if (!spots.length) return [];
+    // Of all the places a pod would fit, take the wanted number as one group: around the place with
+    // the most other places close by (ties: the one nearer the entrance), the nearest ones first.
+    const wanted = podsFor(agentCount);
+    const near = (a, b) => Math.abs(a.x - b.x) <= 2 * POD_CELL_W && Math.abs(a.y - b.y) <= 2 * POD_CELL_H;
+    const toEntrance = (spot) => Math.hypot(spot.x + 3 - plan.cols / 2, spot.y + 3 - rows);
+    let anchor = null;
+    let best = -1;
+    for (const spot of spots) {
+      const score = spots.filter((other) => near(spot, other)).length;
+      if (score > best || (score === best && toEntrance(spot) < toEntrance(anchor))) {
+        anchor = spot;
+        best = score;
       }
     }
-    return pods;
+    const chosen = [...spots]
+      .sort((a, b) => Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y))
+      .slice(0, wanted);
+    // then the whole group moves sideways (as far as every pod still fits) to the middle of the free
+    // stretch it stands in, in the row of its anchor
+    let stretchLeft = anchor.x;
+    while (freeTile(stretchLeft - 1, anchor.y)) stretchLeft--;
+    let stretchRight = anchor.x + POD_CELL_W - 2;
+    while (freeTile(stretchRight + 1, anchor.y)) stretchRight++;
+    const groupLeft = Math.min(...chosen.map((spot) => spot.x));
+    const groupRight = Math.max(...chosen.map((spot) => spot.x)) + POD_CELL_W - 2;
+    let shift = 0;
+    for (let dx = -POD_CELL_W; dx <= POD_CELL_W; dx++) {
+      if (!chosen.every((spot) => fits(spot.x + dx, spot.y))) continue;
+      const off = (d) => Math.abs(groupLeft + d - stretchLeft - (stretchRight - groupRight - d));
+      if (off(dx) < off(shift) || !chosen.every((spot) => fits(spot.x + shift, spot.y))) shift = dx;
+    }
+    return chosen.map((spot) => buildPod(spot.x + shift, spot.y, set));
   }
 
   function buildPod(x0, y0, set) {
