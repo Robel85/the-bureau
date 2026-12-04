@@ -864,6 +864,10 @@
   // all rugs share one dark coffee tone with a gold border, so they don't compete with the status colours
 
 
+  // muted brass for the borders of the decorative rugs; gold stays for rugs and plates that carry
+  // information (an away agent's rug, the team plates)
+  const BRASS = '#a8916e';
+
   function drawHelpRug(ctx, item) {
     const [title, lines] = window.I18n.t('helpRugs')[item.help];
     const color = theme.rug;
@@ -875,7 +879,7 @@
     ctx.fillStyle = color;
     roundRect(ctx, x, y, w, h, 10);
     ctx.fill();
-    ctx.strokeStyle = '#e8c48a';
+    ctx.strokeStyle = BRASS;
     ctx.lineWidth = 3;
     roundRect(ctx, x + 5, y + 5, w - 10, h - 10, 7);
     ctx.stroke();
@@ -896,9 +900,9 @@
     const textFont = '500 11px -apple-system, system-ui, sans-serif';
     lines.forEach((pairs, index) => {
       const parts = pairs.flatMap(([key, action], pairIndex) => [
-        ...(pairIndex ? [[textFont, '#e8c48a', '  ·  ']] : []),
-        [keyFont, '#ffe9a8', key],
-        [textFont, '#fdf4e3', ` ${action}`],
+        ...(pairIndex ? [[textFont, BRASS, '  ·  ']] : []),
+        [keyFont, '#dcc89c', key],
+        [textFont, '#e6ddcc', ` ${action}`],
       ]);
       const width = parts.reduce((sum, [font, , text]) => {
         ctx.font = font;
@@ -1011,7 +1015,7 @@
     ctx.fillStyle = theme.rug;
     roundRect(ctx, x, y, w, h, 10);
     ctx.fill();
-    ctx.strokeStyle = '#e8c48a';
+    ctx.strokeStyle = BRASS;
     ctx.lineWidth = 3;
     roundRect(ctx, x + 5, y + 5, w - 10, h - 10, 7);
     ctx.stroke();
@@ -1210,9 +1214,9 @@
     const { grid } = world;
     const isGlass = (x, y) => y >= 0 && y < world.rows && x >= 0 && x < world.cols && grid[y][x] === window.World.GLASS;
     const bar = (x, y, w, h) => {
-      ctx.fillStyle = 'rgba(170,215,240,0.5)';
+      ctx.fillStyle = 'rgba(195,205,212,0.42)';
       ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = '#8fa9bb';
+      ctx.strokeStyle = '#9aa5ad';
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     };
@@ -1518,7 +1522,7 @@
         ctx.fill();
         ctx.fillStyle = '#4b5563';
         ctx.fillRect(x + 15, y + 12, 2, 8);
-        ctx.fillStyle = '#c2410c';
+        ctx.fillStyle = '#7a5a46';
         ctx.beginPath();
         ctx.ellipse(x + 16, y + 11, 6.5, 4, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1550,13 +1554,13 @@
         ctx.fillStyle = 'rgba(0,0,0,0.14)';
         roundRect(ctx, x + 3, y + 5, w - 4, h - 4, 6);
         ctx.fill();
-        ctx.fillStyle = '#2f6f73';
+        ctx.fillStyle = '#5f6457';
         roundRect(ctx, x + 2, y + 2, w - 4, h - 4, 6);
         ctx.fill();
-        ctx.fillStyle = '#245a5d';
+        ctx.fillStyle = '#4f5448';
         roundRect(ctx, facesRight ? x + 2 : x + w - 10, y + 2, 8, h - 4, 5);
         ctx.fill();
-        ctx.fillStyle = '#3e8a8f';
+        ctx.fillStyle = '#71776a';
         roundRect(ctx, facesRight ? x + 10 : x + 5, y + 7, w - 17, h - 14, 4);
         ctx.fill();
         break;
@@ -1566,7 +1570,7 @@
         ctx.beginPath();
         ctx.ellipse(x + 17, y + 22, 13, 5, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = item.x % 2 ? '#d97757' : '#e3b23c';
+        ctx.fillStyle = item.x % 2 ? '#9c7a64' : '#8f8a6e';
         ctx.beginPath();
         ctx.ellipse(x + 16, y + 16, 13, 10, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1645,8 +1649,8 @@
   }
 
   function drawSofa(ctx, item, x, y, w, h) {
-    const base = '#7c4d8f';
-    const cushion = '#9a6aab';
+    const base = '#77695d'; // dusty taupe: decor stays out of the status colours
+    const cushion = '#8c7e71';
     const back = item.back || 'top';
     ctx.fillStyle = 'rgba(0,0,0,0.14)';
     roundRect(ctx, x + 3, y + 5, w - 4, h - 5, 7);
