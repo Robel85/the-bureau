@@ -3,6 +3,10 @@
   // "Terminal Mono" is SF Mono, loaded from its file in styles.css: macOS doesn't expose it by family name.
   let fontFamily = '"Terminal Mono", Menlo, monospace';
   let fontSize = 13;
+  let baseFontSize = 13; // from Terminal.app or settings; ⌥⌘0 returns to it
+  const MIN_FONT = 8;
+  const MAX_FONT = 32;
+  const panes = new Set(); // every open terminal, so a size change reaches all of them
   const THEME = {
     background: '#171717',
     foreground: '#ffffff',
@@ -104,11 +108,16 @@
     observer.observe(host);
 
     start();
-    return {
+    const handle = {
       focus: () => terminal.focus(),
       hasFocus: () => document.activeElement === terminal.textarea,
       refit,
+      setFontSize(size) {
+        terminal.options.fontSize = size;
+        refit();
+      },
       dispose() {
+        panes.delete(handle);
         observer.disconnect();
         unsubscribeData();
         unsubscribeExit();
@@ -116,6 +125,8 @@
         terminal.dispose();
       },
     };
+    panes.add(handle);
+    return handle;
   }
 
   function createShellTabs(container) {
@@ -217,8 +228,20 @@
     const font = await window.office.getTerminalFont().catch(() => null);
     if (font?.family && !/^SF Mono$/i.test(font.family)) fontFamily = `"${font.family}", Menlo, monospace`;
     if (font?.size > 0) fontSize = font.size;
+    baseFontSize = fontSize;
+    const chosen = await window.office.getTerminalFontSize().catch(() => null);
+    if (chosen >= MIN_FONT && chosen <= MAX_FONT) fontSize = chosen;
     await document.fonts.load(`${fontSize}px ${fontFamily}`);
   }
+
+  // View > Bigger / Smaller Text / Actual Size: Herdr and the shell tabs share one size
+  window.office.onTerminalFont((command) => {
+    const next = command === 'reset' ? baseFontSize : Math.min(MAX_FONT, Math.max(MIN_FONT, fontSize + (command === 'bigger' ? 1 : -1)));
+    if (next === fontSize) return;
+    fontSize = next;
+    window.office.saveTerminalFontSize(command === 'reset' ? null : fontSize);
+    for (const pane of panes) pane.setFontSize(fontSize);
+  });
 
   loadFont().catch(() => {}).finally(() => {
     herdr = createPane('herdr', document.getElementById('herdr-terminal'), { label: 'Herdr' });

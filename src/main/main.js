@@ -120,6 +120,11 @@ function installMenu() {
           { type: 'separator' },
           { label: i18n.t('defaultLayout'), accelerator: 'CmdOrCtrl+0', click: () => send('layout:command', 'reset') },
           { type: 'separator' },
+          { label: i18n.t('fontBigger'), accelerator: 'CmdOrCtrl+Plus', click: () => send('terminal-font', 'bigger') },
+          { label: i18n.t('fontBigger'), accelerator: 'CmdOrCtrl+=', click: () => send('terminal-font', 'bigger'), visible: false },
+          { label: i18n.t('fontSmaller'), accelerator: 'CmdOrCtrl+-', click: () => send('terminal-font', 'smaller') },
+          { label: i18n.t('fontReset'), accelerator: 'Alt+CmdOrCtrl+0', click: () => send('terminal-font', 'reset') },
+          { type: 'separator' },
           {
             label: i18n.t('followFocus'),
             type: 'checkbox',
@@ -338,6 +343,9 @@ ipcMain.handle('agents:get', () => roster.snapshot());
 ipcMain.handle('terminal:font', () => terminalFont());
 ipcMain.handle('follow-focus:get', () => settings.get('followFocus'));
 ipcMain.handle('animations:get', () => settings.get('animations'));
+// the terminal text size chosen with View > Bigger/Smaller Text; null = the size from Terminal.app
+ipcMain.handle('terminal-font-size:get', () => settings.get('terminalFontSize') ?? null);
+ipcMain.on('terminal-font-size:set', (_event, size) => settings.set('terminalFontSize', size));
 ipcMain.on('herdr:focus', (_event, { paneId }) => {
   execFile(HERDR, ['agent', 'focus', paneId], { timeout: 5000 }, (error) => {
     if (error) send('herdr-error', `herdr agent focus ${paneId}: ${error.message}`);
