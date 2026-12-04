@@ -31,7 +31,8 @@
 
   const MIN_ROOM_WIDTH = 14;
 
-  const RESERVED_DESKS = 2;
+  const RESERVED_DESKS = 1; // a team always has a free desk for its next tab
+  const columnsFor = (desks) => (desks <= 4 ? 2 : 3);
 
   function planSpaces(agents, memory = {}, cols = MIN_COLS, roomHeight = ROOM_HEIGHTS[0]) {
     const openSpaceRight = cols - 3; // the same free column along the right wall as along the left
@@ -51,7 +52,7 @@
     let bandHeight = 0;
     [...groups.values()].forEach((group, colorIndex) => {
       const members = assignSeats(group, memory);
-      const cols = members.length <= 4 ? 2 : 3;
+      const cols = columnsFor(members.length);
       const rows = Math.ceil(members.length / cols);
       const width = cols * SLOT_W;
       if (x > OPEN_SPACE_LEFT && x + width > openSpaceRight) {
@@ -97,8 +98,12 @@
       taken.add(slot);
     }
     const highest = Math.max(-1, ...taken) + 1;
-    const wanted = Math.max(highest, group.keys.length + RESERVED_DESKS);
-    if (space.capacity < wanted || space.capacity > wanted + RESERVED_DESKS) space.capacity = wanted;
+    // A team grows and shrinks in whole rows of desks: with at least one free desk, rounded up to a
+    // full row. So a new or closed tab only rearranges the office when a row fills up or empties,
+    // and each team is a full rectangle.
+    const needed = Math.max(highest, group.keys.length + RESERVED_DESKS);
+    const fullRows = (count) => Math.ceil(count / columnsFor(count)) * columnsFor(count);
+    if (space.capacity < needed || space.capacity >= fullRows(needed) + columnsFor(space.capacity)) space.capacity = fullRows(needed);
     const seats = new Array(space.capacity).fill(null);
     for (const [key, slot] of Object.entries(space.slots)) seats[slot] = key;
     return seats;
