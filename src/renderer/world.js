@@ -338,7 +338,7 @@
   }
 
   // Shortcut rugs go on the bottom strip wherever no team area or meeting pod is; the ones that
-  // don't fit are left out (the shortcuts are also in the Help menu and the office tooltip).
+  // don't fit are left out (the shortcuts are also in the Help menu).
   const HELP_RUG_ORDER = ['walk', 'agents', 'view', 'terminals'];
   const HELP_RUG_W = 7;
 

@@ -59,8 +59,6 @@
       terminalExited: '[{label} beendet – Taste drücken zum Neustarten]',
       newTabHint: 'Neuer Tab (⌘T)',
       splitterHint: 'Ziehen zum Anpassen, Doppelklick = Standard',
-      officeHint:
-        'WASD/Pfeile: laufen · Klick: hingehen, auf freien Stuhl: hinsetzen · Klick auf Agent oder Herangehen: in Herdr zeigen · Enter: in Herdr tippen · ⌘Esc: zurück ins Büro · H: Chefbüro · Alle Kürzel: Hilfe-Menü',
     },
     en: {
       menuShell: 'Shell',
@@ -119,8 +117,6 @@
       terminalExited: '[{label} exited – press a key to restart]',
       newTabHint: 'New tab (⌘T)',
       splitterHint: 'Drag to resize, double-click to reset',
-      officeHint:
-        'WASD/arrows: walk · Click: walk there, on a free chair: sit down · Click an agent or walk up to it: show in Herdr · Enter: type into Herdr · ⌘Esc: back to the office · H: your office · All shortcuts: Help menu',
     },
   };
 
