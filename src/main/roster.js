@@ -22,6 +22,7 @@ function agentNames(names) {
 }
 
 const SUBAGENT_QUIET_MS = 90 * 1000;
+const RECYCLE_AFTER_MS = 24 * 60 * 60 * 1000; // a name passes to a new agent only after its old one has been gone a day
 const SUBAGENT_MAX_MS = 2 * 60 * 60 * 1000;
 
 function createRoster(storePath, names) {
@@ -36,16 +37,25 @@ function createRoster(storePath, names) {
     fs.writeFileSync(storePath, JSON.stringify(store, null, 2));
   }
 
-  function nextFreeName() {
+  // A free name from the list; otherwise the name of an agent not seen for a day (that agent is
+  // forgotten); otherwise the smallest free number. Names are never taken from agents seen recently,
+  // so names and voices stay put across restarts even when there are more agents than names.
+  function nextFreeName({ recycle = true } = {}) {
     const used = new Set(Object.values(store.identities).map((identity) => identity.name));
     const free = NAMES.find((candidate) => !used.has(candidate));
     if (free) return free;
-    const [oldestId, oldest] = Object.entries(store.identities)
-      .filter(([id, identity]) => !live.has(id) && NAMES.includes(identity.name))
-      .sort(([, a], [, b]) => (a.lastSeen || 0) - (b.lastSeen || 0))[0] || [];
-    if (!oldest) return `Agent ${used.size + 1}`;
-    delete store.identities[oldestId];
-    return oldest.name;
+    if (recycle) {
+      const [oldestId, oldest] = Object.entries(store.identities)
+        .filter(([id, identity]) => !live.has(id) && NAMES.includes(identity.name) && Date.now() - (identity.lastSeen || 0) > RECYCLE_AFTER_MS)
+        .sort(([, a], [, b]) => (a.lastSeen || 0) - (b.lastSeen || 0))[0] || [];
+      if (oldest) {
+        delete store.identities[oldestId];
+        return oldest.name;
+      }
+    }
+    let number = 1;
+    while (used.has(`Agent ${number}`)) number += 1;
+    return `Agent ${number}`;
   }
 
   function leastUsedVoice() {
@@ -57,13 +67,22 @@ function createRoster(storePath, names) {
     return voices.reduce((best, voice) => (uses.get(voice) < uses.get(best) ? voice : best));
   }
 
+  // At start: names no longer in the list (e.g. edited settings) are replaced by free ones, and
+  // numbered agents get a real name once one is free. Nothing is taken from anyone here: at this
+  // point no agent has been seen yet, so "not seen lately" would match everybody.
   function migrateIdentities() {
     const identities = Object.values(store.identities);
-    const unnamed = identities.filter((identity) => !NAMES.includes(identity.name));
+    const numbered = (identity) => /^Agent \d+$/.test(identity.name || '');
+    const unnamed = identities.filter((identity) => !NAMES.includes(identity.name) && !numbered(identity));
     const unvoiced = identities.filter((identity) => !voices.includes(identity.voice));
-    if (!unnamed.length && !unvoiced.length) return;
     for (const identity of unnamed) identity.name = null;
-    for (const identity of unnamed) identity.name = nextFreeName();
+    for (const identity of unnamed) identity.name = nextFreeName({ recycle: false });
+    for (const identity of identities.filter(numbered)) {
+      const used = new Set(identities.map((other) => other.name));
+      const free = NAMES.find((candidate) => !used.has(candidate));
+      if (!free) break;
+      identity.name = free;
+    }
     for (const identity of unvoiced) identity.voice = null;
     for (const identity of unvoiced) identity.voice = leastUsedVoice();
     save();
