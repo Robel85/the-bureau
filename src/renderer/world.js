@@ -159,8 +159,8 @@
     for (let x = BOSS_X - 2; x <= BOSS_X + 2; x++) set(x, 4 + OY, DESK);
     const bossDesk = { x: BOSS_X - 2, y: 4 + OY, w: 5 };
     place('shelf', 1, 1, 3, 1);
-    place('plant', LEGEND_X + 4, 1);
     place('plant', OFFICE_RIGHT - 1, 1);
+    place('plant', OFFICE_RIGHT - 1, H - 1);
     place('sofa', LEGEND_X, 3 + OY, 2, 2);
     decor[decor.length - 1].back = 'left';
     decor.push({ kind: 'rug', legend: true, x: LEGEND_X, y: 7 + OY, w: 7, h: 3 });
