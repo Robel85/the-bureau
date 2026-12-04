@@ -803,9 +803,10 @@
     );
   }
 
+  // 30 frames a second while someone walks (or the UFO flies); 8 while everyone stands still, which
+  // is plenty for breathing, typing and blinking lights, and the same in the background
   function frameInterval(walking) {
-    if (!document.hasFocus()) return 1000 / 8;
-    return 1000 / (walking ? 30 : 15);
+    return 1000 / (walking && document.hasFocus() ? 30 : 8);
   }
 
   function frame(now) {
