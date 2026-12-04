@@ -109,14 +109,20 @@
     const COLS = plan.cols;
     const ROOM = Math.max(MIN_ROOM_WIDTH, Math.round(COLS / (2 + GOLDEN)));
     const H = plan.roomHeight; // row of the wall below the rooms
-    const TOP = plan.top;    const OFFICE_RIGHT = ROOM - 1;
+    const TOP = plan.top;
+    const OFFICE_RIGHT = ROOM - 1;
     const MEETING_LEFT = COLS - ROOM;
     const O = Math.floor((ROOM - 13) / 2);
     const M = MEETING_LEFT + Math.floor((ROOM - 14) / 2) - 32;
     const OFFICE_DOOR = { x: 6 + O, y: H };
     const OY = Math.floor((H - ROOM_HEIGHTS[0]) / 2); // taller rooms: furniture moves to the middle
-    const BOSS_CHAIR = { x: 6 + O, y: 3 + OY };
-    const VISITOR_SPOT = { x: 6 + O, y: 5 + OY };
+    // My office: the legend rug lies bottom left, my desk stands in the middle of the part to its
+    // right, so a visitor's name tag in front of the desk never covers the legend and the "Me" badge
+    // above my chair stays clear of the room name in the middle of the wall.
+    const LEGEND_X = 1 + Math.floor(O / 2);
+    const BOSS_X = Math.round((LEGEND_X + 7 + OFFICE_RIGHT - 1) / 2);
+    const BOSS_CHAIR = { x: BOSS_X, y: 3 + OY };
+    const VISITOR_SPOT = { x: BOSS_X, y: 5 + OY };
     const MEETING_DOOR = { x: 38 + M, y: H };
     const grid = Array.from({ length: rows }, () => new Array(COLS).fill(FLOOR));
     const decor = [];
@@ -150,14 +156,14 @@
     set(entrance.x, entrance.y, FLOOR);
     set(entrance.x - 1, entrance.y, FLOOR);
 
-    for (let x = 4 + O; x <= 8 + O; x++) set(x, 4 + OY, DESK);
-    const bossDesk = { x: 4 + O, y: 4 + OY, w: 5 };
+    for (let x = BOSS_X - 2; x <= BOSS_X + 2; x++) set(x, 4 + OY, DESK);
+    const bossDesk = { x: BOSS_X - 2, y: 4 + OY, w: 5 };
     place('shelf', 1, 1, 3, 1);
-    place('plant', OFFICE_RIGHT - 2, 1);
-    place('plant', 1, H - 2);
-    place('sofa', 9 + O, 6 + OY, 2, 2);
-    decor[decor.length - 1].back = 'right';
-    decor.push({ kind: 'rug', legend: true, x: 2 + O, y: 7 + OY, w: 7, h: 3 });
+    place('plant', LEGEND_X + 4, 1);
+    place('plant', OFFICE_RIGHT - 1, 1);
+    place('sofa', LEGEND_X, 3 + OY, 2, 2);
+    decor[decor.length - 1].back = 'left';
+    decor.push({ kind: 'rug', legend: true, x: LEGEND_X, y: 7 + OY, w: 7, h: 3 });
 
     const meetingTable = { x: 35 + M, y: 4 + OY, w: 8, h: 3 };
     for (let x = meetingTable.x; x < meetingTable.x + meetingTable.w; x++) for (let y = meetingTable.y; y <= meetingTable.y + 2; y++) set(x, y, TABLE);
