@@ -567,7 +567,11 @@
     const width = world.cols * TILE;
     const height = world.rows * TILE;
     const factor = ratio * scale;
-    const key = [themeName, world.signature, world.cols, world.rows, factor.toFixed(4), JSON.stringify(counts), snapshot.subagents.length].join('|');
+    // pods nobody meets in are drawn faint, so a big empty open space stays calm
+    const usedPods = new Set(groupRooms.values());
+    const emptyPods = world.pods.filter((pod) => !usedPods.has(pod.id));
+    const inEmptyPod = (x, y) => emptyPods.some((pod) => Sprites.podContains(pod, x, y));
+    const key = [themeName, world.signature, world.cols, world.rows, factor.toFixed(4), JSON.stringify(counts), snapshot.subagents.length, [...usedPods].sort().join()].join('|');
     if (key !== staticKey) {
       staticKey = key;
       staticLayer.width = Math.ceil(width * factor);
@@ -586,11 +590,19 @@
       }
       Sprites.drawBossDesk(layer, world);
       Sprites.drawMeetingTable(layer, world);
-      for (const pod of world.pods) Sprites.drawTable(layer, pod.table);
-      Sprites.drawGlassWalls(layer, world);
+      const faintly = (faint, draw) => {
+        layer.save();
+        if (faint) layer.globalAlpha = Sprites.EMPTY_POD_ALPHA;
+        draw();
+        layer.restore();
+      };
+      for (const pod of world.pods) faintly(emptyPods.includes(pod), () => Sprites.drawTable(layer, pod.table));
+      Sprites.drawGlassWalls(layer, world, inEmptyPod);
       for (const chair of world.chairs) {
-        Sprites.drawChair(layer, chair, 'seat');
-        if (!Sprites.chairBackInFront(chair)) Sprites.drawChair(layer, chair, 'back');
+        faintly(inEmptyPod(chair.x, chair.y), () => {
+          Sprites.drawChair(layer, chair, 'seat');
+          if (!Sprites.chairBackInFront(chair)) Sprites.drawChair(layer, chair, 'back');
+        });
       }
     }
     ctx.drawImage(staticLayer, 0, 0, width, height);

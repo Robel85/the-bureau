@@ -1235,7 +1235,15 @@
     }
   }
 
-  function drawGlassWalls(ctx, world) {
+  const EMPTY_POD_ALPHA = 0.4;
+
+  // a pod's glass runs from its corner (in its id) six tiles across and five down
+  function podContains(pod, x, y) {
+    const [x0, y0] = pod.id.split('-').slice(1).map(Number);
+    return x >= x0 && x <= x0 + 5 && y >= y0 && y <= y0 + 4;
+  }
+
+  function drawGlassWalls(ctx, world, faint = () => false) {
     const { grid } = world;
     const isGlass = (x, y) => y >= 0 && y < world.rows && x >= 0 && x < world.cols && grid[y][x] === window.World.GLASS;
     const bar = (x, y, w, h) => {
@@ -1248,6 +1256,8 @@
     for (let y = 0; y < world.rows; y++) {
       for (let x = 0; x < world.cols; x++) {
         if (!isGlass(x, y)) continue;
+        ctx.save();
+        if (faint(x, y)) ctx.globalAlpha = EMPTY_POD_ALPHA;
         const left = x * TILE;
         const top = y * TILE;
         const horizontal = isGlass(x - 1, y) || isGlass(x + 1, y);
@@ -1259,6 +1269,7 @@
         ctx.fillStyle = 'rgba(255,255,255,0.55)';
         if (horizontal) ctx.fillRect(left + 2, top + 13, TILE - 4, 1.5);
         if (vertical) ctx.fillRect(left + 13, top + 2, 1.5, TILE - 4);
+        ctx.restore();
       }
     }
   }
@@ -2031,6 +2042,8 @@
     drawBubble,
     drawFloorAndWalls,
     drawGlassWalls,
+    podContains,
+    EMPTY_POD_ALPHA,
     drawTable,
     drawUfo,
     drawSpaceAreas,
