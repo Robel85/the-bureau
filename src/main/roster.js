@@ -2,7 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const { bestVoices } = require('./speaker');
 
-// Mulder and Scully are always on the team; settings.json "names" replaces only the rest.
+// Mulder and Scully are always on the team; settings.json "names" come next, and when those run out
+// the built-in list fills in. Only beyond all of them are agents numbered.
 const FIXED_NAMES = ['Mulder', 'Scully'];
 const DEFAULT_NAMES = [
   'Skinner', 'Doggett', 'Reyes', 'Krycek', 'Spender', 'Fowley', 'Kersh', 'Pendrell',
@@ -17,7 +18,7 @@ const DEFAULT_NAMES = [
 
 function agentNames(names) {
   const valid = Array.isArray(names) ? names.filter((name) => typeof name === 'string' && name.trim()) : [];
-  return [...new Set([...FIXED_NAMES, ...(valid.length ? valid : DEFAULT_NAMES)].map((name) => `Agent ${name.trim()}`))];
+  return [...new Set([...FIXED_NAMES, ...valid, ...DEFAULT_NAMES].map((name) => `Agent ${name.trim()}`))];
 }
 
 const SUBAGENT_QUIET_MS = 90 * 1000;

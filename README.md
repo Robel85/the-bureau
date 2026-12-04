@@ -47,8 +47,9 @@ Without extra voices every agent speaks with the macOS default voice. For distin
 
 ## Names
 
-Agent Mulder and Agent Scully are always on the team. Replace the other names in
-`~/Library/Application Support/the-bureau/settings.json` and restart the app:
+Agent Mulder and Agent Scully are always on the team. Choose the next names in
+`~/Library/Application Support/the-bureau/settings.json` and restart the app; when they run out, the
+built-in names follow:
 
 ```json
 { "names": ["Ada", "Linus", "Grace"] }
