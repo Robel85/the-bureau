@@ -96,7 +96,11 @@
         const draft = planSpaces(agents, structuredClone(memory), cols, ROOM_HEIGHTS[0], maxRows);
         const roomHeight = roomHeightFor(draft.bottom - draft.top);
         const plan = planSpaces(agents, structuredClone(memory), cols, roomHeight, maxRows);
-        const fitScale = Math.min(aspect / cols, 1 / (plan.bottom + 2));
+        // an office with room for fewer than MIN_PODS pods counts as 12 % smaller, so a small team
+        // keeps its pods unless leaving them out makes the office clearly bigger on screen
+        const agentCount = plan.blocks.reduce((sum, block) => sum + block.members.filter(Boolean).length, 0);
+        const podsFit = podSpots(plan, plan.bottom + 2, agentCount).length >= Math.min(MIN_PODS, podsFor(agentCount));
+        const fitScale = Math.min(aspect / cols, 1 / (plan.bottom + 2)) * (podsFit ? 1 : 0.88);
         const tie = best && Math.abs(fitScale - bestScale) <= bestScale * 1e-6;
         if (!best || fitScale > bestScale * (1 + 1e-6) || (tie && holesIn(plan) <= holesIn(best))) {
           best = plan;
@@ -444,9 +448,11 @@
 
   // one pod per six agents, at least three and at most eight; more stood empty and made the open
   // space look like a pattern
-  const podsFor = (agentCount) => Math.min(8, Math.max(3, Math.ceil(agentCount / 6)));
+  const MIN_PODS = 3;
+  const podsFor = (agentCount) => Math.min(8, Math.max(MIN_PODS, Math.ceil(agentCount / 6)));
 
-  function buildMeetingPods(plan, rows, set, agentCount) {
+  // where the pods of a plan go (no side effects, so planning can count them)
+  function podSpots(plan, rows, agentCount) {
     const taken = plan.blocks.map((teamBlock) => ({
       x0: teamBlock.x - 1,
       y0: teamBlock.y - 1,
@@ -505,7 +511,11 @@
       const off = (d) => Math.abs(groupLeft + d - stretchLeft - (stretchRight - groupRight - d));
       if (off(dx) < off(shift) || !chosen.every((spot) => fits(spot.x + shift, spot.y))) shift = dx;
     }
-    return chosen.map((spot) => buildPod(spot.x + shift, spot.y, set));
+    return chosen.map((spot) => ({ x: spot.x + shift, y: spot.y }));
+  }
+
+  function buildMeetingPods(plan, rows, set, agentCount) {
+    return podSpots(plan, rows, agentCount).map((spot) => buildPod(spot.x, spot.y, set));
   }
 
   function buildPod(x0, y0, set) {
