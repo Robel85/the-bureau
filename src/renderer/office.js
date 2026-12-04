@@ -571,7 +571,6 @@
       Sprites.drawFloorAndWalls(layer, world);
       Sprites.drawSpaceAreas(layer, world);
       Sprites.drawPartitions(layer, world);
-      Sprites.drawSpaceSigns(layer, world);
       for (const item of world.decor) {
         if (item.kind === 'rug') continue;
         layer.save();
@@ -624,6 +623,7 @@
       if (agent && awayFromDesk(agent)) Sprites.drawDeskRug(ctx, desk, agent, loungeSeatByKey.has(agent.key));
     }
     for (const desk of world.desks) Sprites.drawDesk(ctx, desk, agentByKey(desk.ownerKey), now);
+    Sprites.drawSpaceSigns(ctx, world, scale); // on top of the cubicle colours
     Sprites.drawRoomSigns(ctx, world, scale);
 
     for (const character of characters.values()) {

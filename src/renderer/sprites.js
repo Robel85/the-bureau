@@ -1140,20 +1140,13 @@
     }
   }
 
-  const SPACE_CARPETS = [
-    { carpet: '#9fb0c8', weave: '#93a5bf', edge: '#6f84a3', accent: '#4f7cac' },
-    { carpet: '#a9c2a5', weave: '#9db79a', edge: '#78977a', accent: '#5b9a68' },
-    { carpet: '#c9aabd', weave: '#bf9eb2', edge: '#a07890', accent: '#a85d8a' },
-    { carpet: '#d6c597', weave: '#ccba8a', edge: '#ab9761', accent: '#c9a227' },
-    { carpet: '#b0a9d0', weave: '#a59dc6', edge: '#8278ad', accent: '#6b5fb5' },
-    { carpet: '#9cc4c6', weave: '#90babc', edge: '#679c9f', accent: '#3e9aa3' },
-    { carpet: '#d4ab9c', weave: '#caa090', edge: '#a87a69', accent: '#c4573b' },
-    { carpet: '#b3bbc2', weave: '#a8b1b8', edge: '#848e97', accent: '#7a8b99' },
-  ];
+  // Every team area has the same light, neutral carpet: colour in the office means status only,
+  // so a spare corner of a team can't be mistaken for a "done" cubicle. The big sign names the team.
+  const TEAM_CARPET = { carpet: '#e1e4ea', weave: '#d6dae2', edge: '#a3abb8' };
 
   function drawSpaceAreas(ctx, world) {
     for (const area of world.spaceAreas) {
-      const style = SPACE_CARPETS[area.colorIndex % SPACE_CARPETS.length];
+      const style = TEAM_CARPET;
       const x = area.x * TILE + 6;
       const y = area.y * TILE + 10;
       const w = area.w * TILE - 12;
@@ -1174,29 +1167,34 @@
     }
   }
 
-  function drawSpaceSigns(ctx, world) {
+  // The team's name on a big plate sitting on the top edge of its area. Like the name tags it keeps
+  // its size on screen however small the office is drawn, since this is where you look for a team.
+  function drawSpaceSigns(ctx, world, scale = 1) {
     for (const area of world.spaceAreas) {
-      const style = SPACE_CARPETS[area.colorIndex % SPACE_CARPETS.length];
-      const x = area.x * TILE + 6;
-      const panelTop = area.y * TILE + 6;
       if (!area.label) continue;
+      const size = 18 / scale;
+      const padX = 12 / scale;
+      const height = 30 / scale;
       ctx.save();
-      ctx.font = '700 12px -apple-system, system-ui, sans-serif';
-      const plateWidth = ctx.measureText(area.label).width + 22;
-      const plateX = x + 10;
-      const plateY = panelTop - 9;
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      roundRect(ctx, plateX + 1.5, plateY + 2, plateWidth, 18, 3);
+      ctx.font = `800 ${size}px -apple-system, system-ui, sans-serif`;
+      const width = ctx.measureText(area.label).width + padX * 2;
+      const x = area.x * TILE + 6;
+      const y = area.y * TILE + 10 - height / 2;
+      ctx.shadowColor = 'rgba(0,0,0,0.3)';
+      ctx.shadowBlur = 4 / scale;
+      ctx.shadowOffsetY = 1.5 / scale;
+      ctx.fillStyle = '#1f2937';
+      roundRect(ctx, x, y, width, height, 6 / scale);
       ctx.fill();
-      ctx.fillStyle = '#2b2f36';
-      roundRect(ctx, plateX, plateY, plateWidth, 18, 3);
-      ctx.fill();
-      ctx.fillStyle = style.accent;
-      ctx.fillRect(plateX + 4, plateY + 4, 4, 10);
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#e8c48a';
+      ctx.lineWidth = 1.5 / scale;
+      roundRect(ctx, x + 2.5 / scale, y + 2.5 / scale, width - 5 / scale, height - 5 / scale, 4 / scale);
+      ctx.stroke();
       ctx.fillStyle = '#f8fafc';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(area.label, plateX + 13, plateY + 9.5);
+      ctx.fillText(area.label, x + padX, y + height / 2 + 0.5 / scale);
       ctx.restore();
     }
   }
