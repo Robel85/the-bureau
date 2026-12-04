@@ -158,8 +158,8 @@
     ctx.restore();
 
     const lightY = activity === 'paper' ? -46 : -31; // above the sheet a finished agent holds up
-    // at its own desk the cubicle shows the status; away from it the light above the head does
-    if (character.status && !character.atDesk) drawStatusLight(ctx, px, figureY(py, lightY + lift), character.status, time);
+    // at its own desk or in the lounge the cubicle shows the status; elsewhere the light above the head does
+    if (character.status && !character.atDesk && !character.inLounge) drawStatusLight(ctx, px, figureY(py, lightY + lift), character.status, time);
     if (character.isSubagent) drawBadge(ctx, px + 9 * FIGURE_SCALE, figureY(py, -23 + lift));
   }
 
@@ -453,7 +453,7 @@
     ctx.font = `${taskSize}px -apple-system, system-ui, sans-serif`;
     const taskLines = character.task && !compact ? wrapLines(ctx, character.task, maxWidth, 2) : [];
     const taskWidth = Math.max(0, ...taskLines.map((line) => ctx.measureText(line).width));
-    const showDot = Boolean(character.status && !character.atDesk);
+    const showDot = Boolean(character.status && !character.atDesk && !character.inLounge);
     const width = Math.max(nameWidth + (showDot ? 12 / scale : 0), prefixWidth, taskWidth) + 10 / scale;
     const height = prefixHeight + nameSize + 4 / scale + taskLines.length * (taskSize + lineGap);
     const box = { x: px - width / 2, w: width, h: height };

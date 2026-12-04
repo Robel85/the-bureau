@@ -630,6 +630,8 @@
       character.activity = activityOf(character, now);
       const agent = !character.isSubagent && agentByKey(character.key);
       character.atDesk = Boolean(agent && character.seated && !awayFromDesk(agent));
+      // in the lounge everyone is idle or on a break after finishing; the cubicle colour tells which
+      character.inLounge = Boolean(agent && character.seated && loungeSeatByKey.has(character.key));
     }
     const drawn = [...characters.values(), player].sort((a, b) => a.y - b.y);
     for (const character of drawn) Sprites.drawCharacter(ctx, character, now);
@@ -637,6 +639,7 @@
     const placed = [];
     for (const character of [...drawn].sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x)) {
       if (character === player) continue; // the alien gets its marker above the head instead
+      if (hidesNameInLounge(character)) continue;
       Sprites.drawLabel(ctx, character, scale, Boolean(agentByKey(character.key)?.focused), placed);
     }
     for (const [key, bubble] of bubbles) {
@@ -884,6 +887,29 @@
     };
     return candidates.find(reachable) || { x, y };
   }
+
+  // A full lounge would be a wall of name tags, so agents sitting there show their name only
+  // while the mouse is over them or the alien stands next to them.
+  let hoveredKey = null;
+
+  function hidesNameInLounge(character) {
+    if (!character.seated || !loungeSeatByKey.has(character.key) || character.key === hoveredKey) return false;
+    return Math.hypot(character.x - player.x, character.y - player.y) > NEAR_RADIUS;
+  }
+
+  canvas.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    const worldX = (event.clientX - rect.left) / scale / TILE + camera.x / TILE - 0.5;
+    const worldY = (event.clientY - rect.top) / scale / TILE + camera.y / TILE - 0.5;
+    const key = characterAt(worldX, worldY)?.key || null;
+    if (key === hoveredKey) return;
+    hoveredKey = key;
+    markDirty();
+  });
+  canvas.addEventListener('mouseleave', () => {
+    hoveredKey = null;
+    markDirty();
+  });
 
   canvas.addEventListener('mousedown', (event) => {
     markDirty();

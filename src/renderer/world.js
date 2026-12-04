@@ -193,6 +193,9 @@
     loungeChairs.push({ x: LR - 4, y: 4, face: 'right' }, { x: LR - 2, y: 4, face: 'left' });
     place('plant', LL, 9);
     place('plant', LR, 9);
+    // as many lounge seats as there are agents (at most LOUNGE_MAX_SEATS), so a small office keeps its open lounge
+    const agentCount = plan.blocks.reduce((sum, block) => sum + block.members.filter(Boolean).length, 0);
+    const extraLoungeChairs = fillLoungeWithTables(LL, LR, C, decor, [...loungeChairs, ...loungeSeats], place, agentCount);
     for (let x = LL; x <= LR; x++) if (x !== C - 1 && x !== C) set(x, 10, WALL);
 
     const desks = [];
@@ -277,13 +280,14 @@
         ...meetingSeats,
         ...pods.flatMap((pod) => pod.seats),
         ...loungeChairs,
+        ...extraLoungeChairs,
         ...queueChairs,
         { ...BOSS_CHAIR, face: 'down', seat: true, boss: true },
       ],
       // the chairs come in pairs at small tables; each pair is a group that sits together
       loungeSeats: loungeChairs
         .map((chair, index) => ({ ...chair, seat: true, group: `table-${index >> 1}` }))
-        .concat(loungeSeats)
+        .concat(loungeSeats, extraLoungeChairs)
         .map((seat) => ({ ...seat, compactLabel: true })),
       visitorSpot: { ...VISITOR_SPOT, face: 'up' },
       zoneAt,
@@ -292,6 +296,44 @@
 
   const POD_CELL_W = 7;
   const POD_CELL_H = 6;
+
+  // A big office gets a big lounge: its free floor fills with small round tables for four, side by
+  // side in two rows (lounge rows 2–4 and 6–8, keeping rows 1, 5 and 9 and the way to the door
+  // free), until the lounge seats up to LOUNGE_MAX_SEATS agents.
+  const LOUNGE_MAX_SEATS = 60;
+
+  function fillLoungeWithTables(left, right, centre, decor, seats, place, agentCount) {
+    const wanted = Math.min(LOUNGE_MAX_SEATS, agentCount);
+    const taken = new Set();
+    for (const item of decor) {
+      for (let dy = 0; dy < (item.h || 1); dy++) for (let dx = 0; dx < (item.w || 1); dx++) taken.add(`${item.x + dx},${item.y + dy}`);
+    }
+    for (const seat of seats) taken.add(`${seat.x},${seat.y}`);
+    const isFree = (x, y) => x > left && x < right && !taken.has(`${x},${y}`) && !(x >= centre - 2 && x <= centre + 1 && y >= 8);
+    let total = seats.length;
+    const chairs = [];
+    for (const tableY of [3, 7]) {
+      for (let tableX = left + 2; tableX <= right - 2 && total < wanted && total + 4 <= LOUNGE_MAX_SEATS; tableX += 1) {
+        let fits = true;
+        for (let x = tableX - 1; x <= tableX + 1 && fits; x++) {
+          for (let y = tableY - 1; y <= tableY + 1 && fits; y++) fits = isFree(x, y);
+        }
+        if (!fits) continue;
+        place('cafetable', tableX, tableY);
+        const group = `lounge-table-${tableX}-${tableY}`;
+        chairs.push(
+          { x: tableX - 1, y: tableY, face: 'right', seat: true, group },
+          { x: tableX + 1, y: tableY, face: 'left', seat: true, group },
+          { x: tableX, y: tableY - 1, face: 'down', seat: true, group },
+          { x: tableX, y: tableY + 1, face: 'up', seat: true, group },
+        );
+        total += 4;
+        for (let x = tableX - 1; x <= tableX + 1; x++) for (let y = tableY - 1; y <= tableY + 1; y++) taken.add(`${x},${y}`);
+        tableX += 2; // the next table right next to it; chairs are walkable, rows 1, 5 and 9 stay free
+      }
+    }
+    return chairs;
+  }
 
   // Shortcut rugs go on the bottom strip wherever no team area or meeting pod is; the ones that
   // don't fit are left out (the shortcuts are also in the Help menu and the office tooltip).

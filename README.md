@@ -12,7 +12,7 @@ left, a shell top right, the office bottom right.
 - **Needs you:** the agent walks into your office, the others wait on the chairs outside. Agents
   also say "… is done" or "… needs you" out loud.
 - **Nothing to do:** idle agents drink coffee, read the paper or stretch at their desk, or take a
-  break in the lounge.
+  break in the lounge, which grows with the team (up to 60 seats; hover to see who sits there).
 - **Subagents:** a UFO beams them into a meeting pod next to their agent.
 - **You** are the alien: while nobody waits, you walk to whichever agent's tab Herdr shows. Click an
   agent or its desk to jump to its tab.
