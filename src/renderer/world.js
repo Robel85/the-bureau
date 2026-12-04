@@ -144,6 +144,11 @@
       decor.push({ kind, x, y, w, h });
       if (blocking) for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) set(x + dx, y + dy, DECOR);
     };
+    // three kinds of plant (see PLANT_LEAFY and friends in sprites.js), so they don't read as a pattern
+    const plant = (x, y, variant) => {
+      place('plant', x, y);
+      decor[decor.length - 1].variant = variant;
+    };
 
     wallRect(0, 0, COLS - 1, rows - 1);
     wallRect(0, 0, OFFICE_RIGHT, H);
@@ -159,8 +164,8 @@
     for (let x = BOSS_X - 2; x <= BOSS_X + 2; x++) set(x, 4 + OY, DESK);
     const bossDesk = { x: BOSS_X - 2, y: 4 + OY, w: 5 };
     place('shelf', 1, 1, 3, 1);
-    place('plant', OFFICE_RIGHT - 1, 1);
-    place('plant', OFFICE_RIGHT - 1, H - 1);
+    plant(OFFICE_RIGHT - 1, 1, 0);
+    plant(OFFICE_RIGHT - 1, H - 1, 2);
     place('sofa', LEGEND_X, 3 + OY, 2, 2);
     decor[decor.length - 1].back = 'left';
     decor.push({ kind: 'rug', legend: true, x: LEGEND_X, y: 7 + OY, w: 7, h: 3 });
@@ -173,8 +178,8 @@
     }
     meetingSeats.push({ x: 34 + M, y: 5 + OY, face: 'right', seat: true }, { x: 43 + M, y: 5 + OY, face: 'left', seat: true });
     place('whiteboard', 36 + M, 1, 6, 1);
-    place('plant', 33 + M, H - 1);
-    place('plant', 44 + M, H - 1);
+    plant(33 + M, H - 1, 2);
+    plant(44 + M, H - 1, 2);
 
     const LL = OFFICE_RIGHT + 1;
     const LR = MEETING_LEFT - 1;
@@ -214,8 +219,8 @@
     // a small table for two in the corner by the cabinets
     place('cafetable', LR - 3, 4);
     loungeChairs.push({ x: LR - 4, y: 4, face: 'right' }, { x: LR - 2, y: 4, face: 'left' });
-    place('plant', LL, 9);
-    place('plant', LR, 9);
+    plant(LL, 9, 2);
+    plant(LR, 9, 2);
     // as many lounge seats as there are agents (at most LOUNGE_MAX_SEATS), so a small office keeps its open lounge
     const agentCount = plan.blocks.reduce((sum, block) => sum + block.members.filter(Boolean).length, 0);
     const extraLoungeChairs = fillLoungeWithTables(LL, LR, C, decor, [...loungeChairs, ...loungeSeats], place, agentCount, H);
@@ -261,16 +266,17 @@
     }
     const pods = buildMeetingPods(plan, rows, set);
     placeHelpRugs(decor, spaceAreas, pods, COLS, rows);
-    // plants in the same rhythm along both side walls of the open space and at both ends of the
-    // hall, wherever they block neither a team, a meeting pod, a rug nor the way along the wall
+    // plants in the same rhythm along both side walls of the open space (every eighth row, the two
+    // kinds alternating, mirrored left and right) and at both ends of the hall, wherever they block
+    // neither a team, a meeting pod, a rug nor the way along the wall
     const busy = (x, y) =>
       grid[y][x] !== FLOOR ||
       spaceAreas.some((area) => x >= area.x - 1 && x <= area.x + area.w && y >= area.y - 2 && y <= area.y + area.h) ||
       decor.some((item) => x >= item.x && x < item.x + (item.w || 1) && y >= item.y && y < item.y + (item.h || 1));
-    for (let y = TOP + 1; y < rows - 2; y += 4) {
-      for (const x of [1, COLS - 2]) if (!busy(x, y)) place('plant', x, y);
+    for (let y = TOP + 7, index = 0; y < rows - 2; y += 8, index++) {
+      for (const x of [1, COLS - 2]) if (!busy(x, y)) plant(x, y, index % 2);
     }
-    for (const x of [1, COLS - 2]) if (!busy(x, H + 2)) place('plant', x, H + 2);
+    for (const x of [1, COLS - 2]) if (!busy(x, H + 2)) plant(x, H + 2, 1);
 
     // waiting chairs along the hall wall right of my office door, up to the lounge door;
     // when they are all taken, further agents stand in the second lane

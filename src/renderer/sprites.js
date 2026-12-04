@@ -633,6 +633,45 @@
     ctx.restore();
   }
 
+  // a snake plant: upright pointed leaves in a grey ceramic pot
+  function drawSnakePlant(ctx, x, y) {
+    const pot = ctx.createLinearGradient(x + 10, 0, x + 22, 0);
+    pot.addColorStop(0, '#8a9099');
+    pot.addColorStop(1, '#5d636c');
+    ctx.fillStyle = pot;
+    roundRect(ctx, x + 10, y + 18, 12, 11, 2);
+    ctx.fill();
+    const blades = [[16, -3, 0, '#4f7d4a'], [12.5, 1, -0.22, '#6b9a5e'], [19.5, 1, 0.22, '#5a8a52'], [10, 6, -0.45, '#4f7d4a'], [22, 6, 0.45, '#6b9a5e']];
+    for (const [bx, top, lean, color] of blades) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + bx - 2.2, y + 19);
+      ctx.quadraticCurveTo(x + bx - 2.4 + lean * 6, y + (top + 19) / 2, x + bx + lean * 14, y + top);
+      ctx.quadraticCurveTo(x + bx + 2.4 + lean * 6, y + (top + 19) / 2, x + bx + 2.2, y + 19);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // a round bush in a low terracotta bowl
+  function drawBushPlant(ctx, x, y) {
+    ctx.fillStyle = '#a85f39';
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + 21);
+    ctx.lineTo(x + 24, y + 21);
+    ctx.lineTo(x + 21, y + 29);
+    ctx.lineTo(x + 11, y + 29);
+    ctx.closePath();
+    ctx.fill();
+    const balls = [[16, 11, 8, '#4b8550'], [10.5, 15, 5.5, '#5f9a5a'], [21.5, 15, 5.5, '#5f9a5a'], [13, 8, 4.5, '#6fae67'], [19, 9, 4, '#6fae67']];
+    for (const [bx, by, r, color] of balls) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x + bx, y + by, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   function drawDeskRug(ctx, desk, agent, onBreak) {
     const x = (desk.x - 1) * TILE + 6;
     const y = (desk.chair.y + 1) * TILE + 2;
@@ -1510,6 +1549,14 @@
         ctx.beginPath();
         ctx.ellipse(x + 16, y + 29, 9, 3, 0, 0, Math.PI * 2);
         ctx.fill();
+        if (item.variant === 1) {
+          drawSnakePlant(ctx, x, y);
+          break;
+        }
+        if (item.variant === 2) {
+          drawBushPlant(ctx, x, y);
+          break;
+        }
         const pot = ctx.createLinearGradient(x + 9, 0, x + 23, 0);
         pot.addColorStop(0, '#c97a4f');
         pot.addColorStop(1, '#8f4f2e');
