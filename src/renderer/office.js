@@ -829,12 +829,11 @@
     walkBeside(agent.key, desk.chair);
   }
 
+  // The agent whose cubicle contains this tile: the whole cubicle from its back wall down to the
+  // next one and between the dividers (desk, chair, rug and the floor around them).
   function deskAt(x, y) {
     for (const [key, desk] of world.deskByKey) {
-      const onDesk = y === desk.y && (x === desk.x || x === desk.x + 1);
-      const onChair = (x === desk.chair.x || x === desk.chair.x - 1) && y === desk.chair.y;
-      const onRug = x >= desk.x - 1 && x <= desk.x + 3 && y >= desk.chair.y + 1 && y <= desk.chair.y + 2;
-      if (onDesk || onChair || onRug) return agentByKey(key);
+      if (x >= desk.x - 1 && x <= desk.x + 3 && y >= desk.y - 1 && y <= desk.y + 3) return agentByKey(key);
     }
     return null;
   }
@@ -921,10 +920,13 @@
       visit(clicked);
       return;
     }
+    // a click anywhere in an agent's cubicle counts as a click on the agent, wherever it is: at its
+    // desk or in a meeting I go there, from the lounge it is called back, waiting it comes to my office
     const deskOwner = deskAt(Math.round(worldX), Math.round(worldY));
-    if (deskOwner && awayFromDesk(deskOwner)) {
+    const ownerCharacter = deskOwner && characters.get(deskOwner.key);
+    if (ownerCharacter) {
       event.preventDefault();
-      visitDesk(deskOwner);
+      visit(ownerCharacter);
       return;
     }
     pinnedKey = null;
