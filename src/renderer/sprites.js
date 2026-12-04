@@ -1313,36 +1313,39 @@
     const left = x * TILE;
     const top = y * TILE;
     const horizontal = y === 0 || y === world.rows - 1;
+    // The windows between two piers form one band of glass: a frame only at the ends of the band,
+    // the colour running across it, and one fine line of shine along it.
+    const isWindow = (wx, wy) => {
+      const outer = wy === 0 || wy === world.rows - 1 || wx === 0 || wx === world.cols - 1;
+      const corner = (wx === 0 || wx === world.cols - 1) && (wy === 0 || wy === world.rows - 1);
+      return outer && !corner && wx >= 0 && wy >= 0 && wx < world.cols && wy < world.rows && hasWindow(wx, wy, world);
+    };
+    const before = horizontal ? isWindow(x - 1, y) : isWindow(x, y - 1);
+    const after = horizontal ? isWindow(x + 1, y) : isWindow(x, y + 1);
     const pane = horizontal ? { x: left, y: top + 6, w: TILE, h: TILE - 10 } : { x: left + 9, y: top, w: 14, h: TILE };
-    const glass = ctx.createLinearGradient(pane.x, pane.y, pane.x + pane.w, pane.y + pane.h);
+    const glass = horizontal
+      ? ctx.createLinearGradient(0, pane.y, 0, pane.y + pane.h)
+      : ctx.createLinearGradient(pane.x, 0, pane.x + pane.w, 0);
     glass.addColorStop(0, theme.window.glass[0]);
     glass.addColorStop(1, theme.window.glass[1]);
     ctx.fillStyle = theme.window.frame;
     ctx.fillRect(pane.x, pane.y, pane.w, pane.h);
+    const inner = horizontal
+      ? { x: pane.x + (before ? 0 : 2), y: pane.y + 2, w: pane.w - (before ? 0 : 2) - (after ? 0 : 2), h: pane.h - 4 }
+      : { x: pane.x + 2, y: pane.y + (before ? 0 : 2), w: pane.w - 4, h: pane.h - (before ? 0 : 2) - (after ? 0 : 2) };
     ctx.fillStyle = glass;
-    ctx.fillRect(pane.x + 2, pane.y + 2, pane.w - 4, pane.h - 4);
-    ctx.fillStyle = theme.window.frame;
-    if (horizontal) ctx.fillRect(pane.x + pane.w / 2 - 1, pane.y, 2, pane.h);
-    else ctx.fillRect(pane.x, pane.y + pane.h / 2 - 1, pane.w, 2);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(pane.x + 2, pane.y + 2, pane.w - 4, pane.h - 4);
-    ctx.clip();
-    ctx.strokeStyle = theme.window.shine;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(pane.x + 4, pane.y + pane.h);
-    ctx.lineTo(pane.x + pane.w * 0.6, pane.y);
-    ctx.stroke();
-    ctx.restore();
+    ctx.fillRect(inner.x, inner.y, inner.w, inner.h);
+    ctx.fillStyle = theme.window.shine;
+    if (horizontal) ctx.fillRect(inner.x, inner.y + 1.5, inner.w, 1.5);
+    else ctx.fillRect(inner.x + 1.5, inner.y, 1.5, inner.h);
     if (y === 0) {
       const light = ctx.createLinearGradient(0, TILE, 0, TILE * 2.6);
       light.addColorStop(0, theme.window.daylight);
       light.addColorStop(1, 'rgba(255,250,220,0)');
       ctx.fillStyle = light;
       ctx.beginPath();
-      ctx.moveTo(left + 2, TILE);
-      ctx.lineTo(left + TILE - 2, TILE);
+      ctx.moveTo(left, TILE);
+      ctx.lineTo(left + TILE, TILE);
       ctx.lineTo(left + TILE + 8, TILE * 2.6);
       ctx.lineTo(left + 8, TILE * 2.6);
       ctx.closePath();
