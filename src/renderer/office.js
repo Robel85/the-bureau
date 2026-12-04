@@ -93,17 +93,31 @@
     canvas.height = Math.round(rect.height * ratio);
   }
   window.addEventListener('resize', resize);
+  // While a window or splitter is being dragged the office only scales; it is laid out anew once the
+  // dragging pauses (planning a big office takes a few milliseconds, too much for every frame).
+  let arrangeTimer = null;
   new ResizeObserver(() =>
     requestAnimationFrame(() => {
       resize();
-      arrangeBySpace();
       markDirty();
+      clearTimeout(arrangeTimer);
+      arrangeTimer = setTimeout(() => {
+        arrangeBySpace();
+        markDirty();
+      }, 150);
     }),
   ).observe(canvas);
   resize();
 
+  // looked up many times per frame (every desk, every figure), so by a map rebuilt per snapshot
+  let agentsSnapshot = null;
+  let agentsByKey = new Map();
   function agentByKey(key) {
-    return snapshot.agents.find((agent) => agent.key === key);
+    if (agentsSnapshot !== snapshot) {
+      agentsSnapshot = snapshot;
+      agentsByKey = new Map(snapshot.agents.map((agent) => [agent.key, agent]));
+    }
+    return agentsByKey.get(key);
   }
 
   const seating = loadSeating();
@@ -116,9 +130,18 @@
     }
   }
 
+  // Planning only runs when something it depends on changed: the agents, their teams and tab order,
+  // or the shape of the office pane. Most snapshots only change a status and skip it.
+  let planKey = '';
   function arrangeBySpace() {
     const rect = canvas.getBoundingClientRect();
     const aspect = rect.width && rect.height ? rect.width / rect.height : 1.6;
+    const key = [
+      aspect.toFixed(3),
+      ...snapshot.agents.map((agent) => [agent.key, agent.workspaceId, agent.space, agent.spaceNumber, agent.tabNumber, agent.paneId].join(',')),
+    ].join('|');
+    if (key === planKey) return;
+    planKey = key;
     const plan = planForAspect(snapshot.agents, seating, aspect);
     try {
       window.localStorage.setItem(SEATING_KEY, JSON.stringify(seating));

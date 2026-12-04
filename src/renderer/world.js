@@ -92,15 +92,19 @@
     let best = null;
     let bestScale = 0;
     for (const maxRows of MAX_ROWS_CHOICES) {
+      // the seats a team gets depend on the depth only, not on the width, so one copy per depth will do
+      const trial = structuredClone(memory);
       for (let cols = MIN_COLS; cols <= MAX_COLS; cols += 2) {
-        const draft = planSpaces(agents, structuredClone(memory), cols, ROOM_HEIGHTS[0], maxRows);
+        const draft = planSpaces(agents, trial, cols, ROOM_HEIGHTS[0], maxRows);
         const roomHeight = roomHeightFor(draft.bottom - draft.top);
-        const plan = planSpaces(agents, structuredClone(memory), cols, roomHeight, maxRows);
+        const plan = planSpaces(agents, trial, cols, roomHeight, maxRows);
         // an office with room for fewer than MIN_PODS pods counts as 12 % smaller, so a small team
-        // keeps its pods unless leaving them out makes the office clearly bigger on screen
-        const agentCount = plan.blocks.reduce((sum, block) => sum + block.members.filter(Boolean).length, 0);
-        const podsFit = podSpots(plan, plan.bottom + 2, agentCount).length >= Math.min(MIN_PODS, podsFor(agentCount));
-        const fitScale = Math.min(aspect / cols, 1 / (plan.bottom + 2)) * (podsFit ? 1 : 0.88);
+        // keeps its pods unless leaving them out makes the office clearly bigger on screen; counting
+        // pods is the expensive part, so it is skipped for plans that can't win anyway
+        const rawScale = Math.min(aspect / cols, 1 / (plan.bottom + 2));
+        if (best && rawScale < bestScale * (1 - 1e-6)) continue;
+        const podsFit = podSpots(plan, plan.bottom + 2, agents.length).length >= Math.min(MIN_PODS, podsFor(agents.length));
+        const fitScale = rawScale * (podsFit ? 1 : 0.88);
         const tie = best && Math.abs(fitScale - bestScale) <= bestScale * 1e-6;
         if (!best || fitScale > bestScale * (1 + 1e-6) || (tie && holesIn(plan) <= holesIn(best))) {
           best = plan;
