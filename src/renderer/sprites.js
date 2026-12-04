@@ -697,10 +697,10 @@
     // a tab name too long for one line (even at a smaller size) is wrapped onto two
     let taskLines = [];
     if (agent.task) {
-      const single = fit(agent.task, 700, 13, 11);
+      const single = fit(agent.task, 600, 13, 11);
       taskLines = single === agent.task ? [single] : null;
       if (!taskLines) {
-        ctx.font = '700 11px -apple-system, system-ui, sans-serif';
+        ctx.font = '600 11px -apple-system, system-ui, sans-serif';
         taskLines = wrapLines(ctx, agent.task, w - 22, 2);
       }
     }
@@ -765,7 +765,7 @@
     const tip = figureY(character.y * TILE + TILE / 2, -34) - (2 + Math.sin(time / 350) * 1.5) / scale;
     const size = 13 / scale;
     ctx.save();
-    ctx.font = `700 ${size}px -apple-system, system-ui, sans-serif`;
+    ctx.font = `600 ${size}px -apple-system, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const text = character.name;
@@ -1003,12 +1003,12 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#f5deb3';
-    ctx.font = '700 11px -apple-system, system-ui, sans-serif';
+    ctx.font = '600 11px -apple-system, system-ui, sans-serif';
     ctx.fillText(title, x + w / 2, y + 20);
 
     ctx.textAlign = 'left';
-    const keyFont = '700 11px -apple-system, system-ui, sans-serif';
-    const textFont = '500 11px -apple-system, system-ui, sans-serif';
+    const keyFont = '600 11px -apple-system, system-ui, sans-serif';
+    const textFont = '400 11px -apple-system, system-ui, sans-serif';
     lines.forEach((pairs, index) => {
       const parts = pairs.flatMap(([key, action], pairIndex) => [
         ...(pairIndex ? [[textFont, BRASS, '  ·  ']] : []),
@@ -1129,7 +1129,7 @@
     hairline(ctx, x, y, w, h, BRASS);
 
     ctx.fillStyle = '#f5deb3';
-    ctx.font = '700 11px -apple-system, system-ui, sans-serif';
+    ctx.font = '600 11px -apple-system, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const subagents = `  ·  ${legendSubagents} ${legendSubagents === 1 ? 'Subagent' : 'Subagents'}`;
@@ -1138,7 +1138,7 @@
     const subWidth = ctx.measureText(subagents).width;
     const titleLeft = x + w / 2 - (titleWidth + subWidth) / 2;
     ctx.textAlign = 'left';
-    ctx.font = '700 11px -apple-system, system-ui, sans-serif';
+    ctx.font = '600 11px -apple-system, system-ui, sans-serif';
     ctx.fillText(window.I18n.t('legendTitle'), titleLeft, y + 20);
     ctx.fillStyle = '#e8c48a';
     ctx.font = '600 10px -apple-system, system-ui, sans-serif';
@@ -1152,7 +1152,7 @@
       const cy = y + 42 + Math.floor(index / 2) * 20;
       // a round badge with the count; it widens into a pill for two or more digits
       const count = String(legendCounts[status] || 0);
-      ctx.font = '800 10px -apple-system, system-ui, sans-serif';
+      ctx.font = '600 10px -apple-system, system-ui, sans-serif';
       const badge = Math.max(15, ctx.measureText(count).width + 8);
       const left = cx - 7.5;
       ctx.fillStyle = STATUS_COLORS[status];
@@ -1479,7 +1479,7 @@
       const padX = (13 / scale) * fit; // room for the round ends of the pill
       const height = (25 / scale) * fit;
       ctx.save();
-      ctx.font = `800 ${size}px -apple-system, system-ui, sans-serif`;
+      ctx.font = `600 ${size}px -apple-system, system-ui, sans-serif`;
       const width = ctx.measureText(area.label).width + padX * 2;
       const x = area.x * TILE + 6;
       const y = area.y * TILE + 12 - height; // bottom edge on the cubicles' back wall, growing upwards
