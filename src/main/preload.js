@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 function subscribe(channel, callback) {
   const listener = (_event, payload) => callback(payload);
@@ -7,6 +7,8 @@ function subscribe(channel, callback) {
 }
 
 contextBridge.exposeInMainWorld('office', {
+  // the path of a file dropped onto the window (pages cannot read it themselves since Electron 32)
+  pathForFile: (file) => webUtils.getPathForFile(file),
   lang: ipcRenderer.sendSync('i18n:lang'),
   getAgents: () => ipcRenderer.invoke('agents:get'),
   getTerminalFont: () => ipcRenderer.invoke('terminal:font'),

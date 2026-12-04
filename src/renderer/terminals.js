@@ -27,6 +27,11 @@
     brightWhite: '#e9ebeb',
   };
 
+  // Backslash every character a shell would treat specially, the way Terminal.app inserts dropped paths
+  function shellEscape(path) {
+    return path.replace(/[^\p{L}\p{N}_\-.,:/@%+=]/gu, (character) => `\\${character}`);
+  }
+
   function createPane(kind, host, { label, onExit, onTitle } = {}) {
     const terminal = new Terminal({
       fontFamily,
@@ -42,6 +47,20 @@
 
     let ptyId = null;
     let exited = false;
+
+    // Dropping files or folders pastes their paths, escaped and followed by a space, like Terminal.app
+    host.addEventListener('dragover', (event) => {
+      if (!event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+    });
+    host.addEventListener('drop', (event) => {
+      event.preventDefault();
+      const paths = [...event.dataTransfer.files].map((file) => window.office.pathForFile(file)).filter(Boolean);
+      if (!paths.length || !ptyId) return;
+      terminal.paste(`${paths.map(shellEscape).join(' ')} `);
+      terminal.focus();
+    });
 
     function refit() {
       if (!host.offsetWidth || !host.offsetHeight) return;
