@@ -211,6 +211,8 @@
   }
 
   function goToOffice() {
+    escort = null;
+    walkedByHand = true; // in the office, standing next to the visitor shows its tab
     pinnedKey = null;
     player.target = world.bossChair;
     player.path = findPath(world, player, world.bossChair).slice(1);
@@ -241,10 +243,32 @@
     // walk to where the agent is going, not where it is: a new agent spawns at the entrance
     // and only gets its desk once targets are assigned
     assignTargets();
-    const destination = character.target || character;
+    walkBeside(focused.key, character.target || character);
+  }
+
+  // Walking over to an agent on my own (following its tab, or a click): if the agent heads
+  // somewhere else on the way (back to its desk, say), the alien changes course. Once there it
+  // stays put, and standing next to a neighbour does not open that neighbour's tab, which is
+  // only for places I walk to myself.
+  let escort = null; // { key, destination } while on the way
+  let walkedByHand = false;
+
+  function walkBeside(key, destination) {
+    escort = { key, destination };
+    walkedByHand = false;
     const goal = spotBeside(destination);
     player.target = goal;
     player.path = findPath(world, player, goal).slice(1);
+  }
+
+  function updateEscort() {
+    if (!escort) return;
+    const character = characters.get(escort.key);
+    if (!character || character.leaving || !player.path.length) {
+      escort = null; // arrived, or the agent is gone
+      return;
+    }
+    if (character.target && character.target !== escort.destination) walkBeside(escort.key, character.target);
   }
 
   function newCharacter(key, position, seed) {
@@ -450,6 +474,8 @@
     }
     player.path = [];
     player.target = null; // walking by hand: no destination to turn towards or sit down on
+    escort = null;
+    walkedByHand = true;
     pinnedKey = null;
     const length = Math.hypot(dx, dy);
     const travel = PLAYER_SPEED * dt;
@@ -478,7 +504,7 @@
       pinnedKey = null;
     }
     // walking past agents must not switch tabs: only standing next to one shows it
-    if (player.moving || player.path.length) {
+    if (!walkedByHand || player.moving || player.path.length) {
       nearCandidate = null;
       return;
     }
@@ -736,6 +762,7 @@
       step(character, AGENT_SPEED, dt);
       if (character.leaving && !character.path.length) characters.delete(key);
     }
+    updateEscort();
     movePlayer(dt);
     for (const character of [...characters.values(), player]) markSeated(character);
     updateProximity(now);
@@ -797,9 +824,7 @@
     nearCandidate = { key: agent.key, since: 0, shown: true };
     showInHerdr(agent);
     window.Terminals.focusHerdr();
-    const goal = spotBeside(desk.chair);
-    player.target = goal;
-    player.path = findPath(world, player, goal).slice(1);
+    walkBeside(agent.key, desk.chair);
   }
 
   function deskAt(x, y) {
@@ -830,9 +855,7 @@
     nearCandidate = { key: character.key, since: 0, shown: true };
     showInHerdr(agent);
     window.Terminals.focusHerdr();
-    const goal = spotBeside(character);
-    player.target = goal;
-    player.path = findPath(world, player, goal).slice(1);
+    walkBeside(character.key, character.target || character);
   }
 
   function spotBeside(character) {
@@ -892,6 +915,8 @@
       if (!neighbours.length) return;
       goal = neighbours[0];
     }
+    escort = null;
+    walkedByHand = true;
     player.target = goal;
     player.path = findPath(world, player, goal).slice(1);
     document.activeElement?.blur?.();
