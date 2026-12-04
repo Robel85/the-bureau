@@ -636,8 +636,9 @@
     drawStaticLayer(ratio);
     for (const desk of world.desks) {
       const agent = agentByKey(desk.ownerKey);
-      const away = !agent || awayFromDesk(agent);
-      const state = agent && agent.status === 'blocked' ? 'blocked' : away ? 'empty' : agent.status;
+      // the cubicle always shows its agent's status, also while the agent is away (its rug says who
+      // sits here); only a desk without an agent looks empty
+      const state = agent ? agent.status : 'empty';
       Sprites.drawCubicle(ctx, desk, world, state);
       if (agent && awayFromDesk(agent)) Sprites.drawDeskRug(ctx, desk, agent, loungeSeatByKey.has(agent.key));
     }

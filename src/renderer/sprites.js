@@ -574,8 +574,8 @@
     ctx.restore();
   }
 
-  // The floor of each cubicle shows how things stand there: tinted by the agent's status while it
-  // sits at its desk, orange while it waits for me (wherever it is), pale when nobody sits there.
+  // The floor of each cubicle shows how things stand there: tinted by its agent's status, wherever
+  // the agent is, and pale when the desk has no agent.
   // The tints (in THEMES) are nearly opaque; desk, chair and rug are drawn on top.
 
   // The cubicle runs from under its back wall down to the next back wall and from the left
