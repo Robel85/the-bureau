@@ -1,7 +1,7 @@
 /* global window, document, localStorage */
 (function () {
   const STORAGE_KEY = 'the-bureau.layout';
-  const DEFAULTS = { left: 50, top: 30, herdr: true, shell: true, office: true }; // right side: shell 30 %, office 70 %
+  const DEFAULTS = { left: 50, top: 20, herdr: true, shell: true, office: true }; // right side: shell 20 %, office 80 %
   const MIN_PERCENT = 15;
   const SPLITTER = '4px';
 
