@@ -551,6 +551,14 @@
   // Floor, walls, rugs, furniture and chairs only change with the office layout, the zoom or the
   // counts on the legend rug, so they are drawn once into an offscreen canvas and copied each frame.
   const staticLayer = document.createElement('canvas');
+  let themeName = 'light';
+  function applyTheme(name) {
+    themeName = name === 'dark' ? 'dark' : 'light';
+    Sprites.setTheme(themeName);
+    markDirty();
+  }
+  window.office.getTheme().then(applyTheme);
+  window.office.onTheme(applyTheme);
   let staticKey = '';
 
   function drawStaticLayer(ratio) {
@@ -559,7 +567,7 @@
     const width = world.cols * TILE;
     const height = world.rows * TILE;
     const factor = ratio * scale;
-    const key = [world.signature, world.cols, world.rows, factor.toFixed(4), JSON.stringify(counts), snapshot.subagents.length].join('|');
+    const key = [themeName, world.signature, world.cols, world.rows, factor.toFixed(4), JSON.stringify(counts), snapshot.subagents.length].join('|');
     if (key !== staticKey) {
       staticKey = key;
       staticLayer.width = Math.ceil(width * factor);

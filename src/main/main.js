@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme } = require('electron');
 const path = require('path');
 const os = require('os');
 const http = require('http');
@@ -142,6 +142,18 @@ function installMenu() {
               settings.set('animations', item.checked);
               send('animations', item.checked);
             },
+          },
+          {
+            label: i18n.t('appearance'),
+            submenu: ['system', 'light', 'dark'].map((mode) => ({
+              label: i18n.t(`appearance_${mode}`),
+              type: 'radio',
+              checked: settings.get('appearance') === mode,
+              click: () => {
+                settings.set('appearance', mode);
+                sendTheme();
+              },
+            })),
           },
         ],
       },
@@ -343,6 +355,17 @@ ipcMain.handle('agents:get', () => roster.snapshot());
 ipcMain.handle('terminal:font', () => terminalFont());
 ipcMain.handle('follow-focus:get', () => settings.get('followFocus'));
 ipcMain.handle('animations:get', () => settings.get('animations'));
+// light or dark office: follows macOS unless View > Appearance says otherwise
+function currentTheme() {
+  const mode = settings.get('appearance');
+  if (mode === 'light' || mode === 'dark') return mode;
+  return nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+}
+function sendTheme() {
+  send('theme', currentTheme());
+}
+ipcMain.handle('theme:get', () => currentTheme());
+nativeTheme.on('updated', sendTheme);
 // the terminal text size chosen with View > Bigger/Smaller Text; null = the size from Terminal.app
 ipcMain.handle('terminal-font-size:get', () => settings.get('terminalFontSize') ?? null);
 ipcMain.on('terminal-font-size:set', (_event, size) => settings.set('terminalFontSize', size));

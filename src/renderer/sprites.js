@@ -26,7 +26,68 @@
     };
   }
 
-  const OUTLINE = 'rgba(24,18,30,0.55)';
+  // Light and dark appearance: every colour that differs between them lives here. setTheme() switches.
+  const THEMES = {
+    light: {
+      outline: 'rgba(24,18,30,0.55)',
+      floors: {
+        office: ['#c9a27a', '#c39b72'],
+        meeting: ['#aaa197', '#a59c92'],
+        lounge: ['#d9cdb5', '#d4c8af'],
+        hall: ['#ecebe6', '#e8e7e2'],
+        open: ['#ecebe6', '#e8e7e2'],
+      },
+      joint: 'rgba(0,0,0,0.05)',
+      wall: { body: '#4a5261', top: '#5b6473', front: ['#6a7383', '#4b5260'], base: '#2f343d' },
+      partition: { face: '#d9d4cb', edge: '#9b958b' },
+      teamCarpet: { carpet: '#e1e4ea', weave: '#d6dae2', edge: '#a3abb8' },
+      cubicleTints: {
+        working: 'rgba(120,200,145,0.82)',
+        blocked: 'rgba(240,150,85,0.85)',
+        done: 'rgba(120,165,230,0.82)',
+        idle: 'rgba(150,158,172,0.82)',
+        empty: 'rgba(232,235,240,0.78)',
+      },
+      rug: '#4d3b30',
+      window: { frame: '#e5e7eb', glass: ['#d6eefa', '#8cc4e6'], shine: 'rgba(255,255,255,0.55)', daylight: 'rgba(255,250,220,0.22)' },
+      lamps: null,
+    },
+    // Dark: the office matches Herdr and the shell. Floors go deep and warm-neutral, status tints
+    // become muted mid tones that still glow against them, and figures get a light rim.
+    dark: {
+      outline: 'rgba(236,240,248,0.45)',
+      floors: {
+        office: ['#4a3628', '#463326'],
+        meeting: ['#3d3a35', '#3a3732'],
+        lounge: ['#453c31', '#41392e'],
+        hall: ['#23262b', '#212428'],
+        open: ['#23262b', '#212428'],
+      },
+      joint: 'rgba(255,255,255,0.035)',
+      wall: { body: '#14171c', top: '#1d2128', front: ['#2a2f38', '#1a1d23'], base: '#0a0c0f' },
+      partition: { face: '#5d6470', edge: '#3c424c' },
+      teamCarpet: { carpet: '#2a2e35', weave: '#2e333b', edge: '#4a515d' },
+      cubicleTints: {
+        working: 'rgba(46,125,80,0.78)',
+        blocked: 'rgba(190,100,40,0.82)',
+        done: 'rgba(52,90,160,0.8)',
+        idle: 'rgba(72,78,90,0.85)',
+        empty: 'rgba(255,255,255,0.03)',
+      },
+      rug: '#5a4434',
+      // night outside: dark blue panes, no daylight falling in
+      window: { frame: '#3a404a', glass: ['#1d2c47', '#101a2d'], shine: 'rgba(255,255,255,0.12)', daylight: 'rgba(255,250,220,0)' },
+      // warm pools of lamp light in the rooms, so they don't look empty at night
+      lamps: 'rgba(255,205,140,0.13)',
+    },
+  };
+  let theme = THEMES.light;
+  let OUTLINE = theme.outline;
+
+  function setTheme(name) {
+    theme = THEMES[name] || THEMES.light;
+    OUTLINE = theme.outline;
+  }
   const FIGURE_SCALE = 1.3;
   const PLANT_SCALE = 1.6;
   const FEET = 12;
@@ -499,15 +560,7 @@
 
   // The floor of each cubicle shows how things stand there: tinted by the agent's status while it
   // sits at its desk, orange while it waits for me (wherever it is), pale when nobody sits there.
-  // The team colour stays visible around the cubicles. Desk, chair and rug are drawn on top.
-  // nearly opaque, so the status reads the same on every team colour
-  const CUBICLE_TINTS = {
-    working: 'rgba(120,200,145,0.82)',
-    blocked: 'rgba(240,150,85,0.85)',
-    done: 'rgba(120,165,230,0.82)',
-    idle: 'rgba(150,158,172,0.82)',
-    empty: 'rgba(232,235,240,0.78)',
-  };
+  // The tints (in THEMES) are nearly opaque; desk, chair and rug are drawn on top.
 
   // The cubicle runs from under its back wall down to the next back wall and from the left
   // divider to its own; it never leaves the team area.
@@ -528,7 +581,7 @@
       y1 = Math.min(y1, (area.y + area.h) * TILE - 8);
     }
     ctx.save();
-    ctx.fillStyle = CUBICLE_TINTS[state] || CUBICLE_TINTS.empty;
+    ctx.fillStyle = theme.cubicleTints[state] || theme.cubicleTints.empty;
     ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     ctx.restore();
     drawChair(ctx, desk.chair, 'seat');
@@ -807,12 +860,11 @@
 
   // the shortcuts, woven into rugs: [title, colour, lines of [key, action] pairs]
   // all rugs share one dark coffee tone with a gold border, so they don't compete with the status colours
-  const RUG_COLOR = '#4d3b30';
-  const HELP_RUG_COLORS = { walk: RUG_COLOR, agents: RUG_COLOR, terminals: RUG_COLOR, view: RUG_COLOR };
+
 
   function drawHelpRug(ctx, item) {
     const [title, lines] = window.I18n.t('helpRugs')[item.help];
-    const color = HELP_RUG_COLORS[item.help];
+    const color = theme.rug;
     const x = item.x * TILE + 6;
     const y = item.y * TILE + 4;
     const w = item.w * TILE - 12;
@@ -954,7 +1006,7 @@
     const w = item.w * TILE - 12;
     const h = item.h * TILE - 8;
     ctx.save();
-    ctx.fillStyle = RUG_COLOR;
+    ctx.fillStyle = theme.rug;
     roundRect(ctx, x, y, w, h, 10);
     ctx.fill();
     ctx.strokeStyle = '#e8c48a';
@@ -1013,33 +1065,55 @@
 
   // Warm, muted floors: green, blue and orange mean status in this office, so the rooms stay out of
   // those hues, and the big open floor is a quiet background with fine joints instead of a checkerboard.
-  const FLOOR_COLORS = {
-    office: ['#c9a27a', '#c39b72'],
-    meeting: ['#aaa197', '#a59c92'],
-    lounge: ['#d9cdb5', '#d4c8af'],
-    hall: ['#ecebe6', '#e8e7e2'],
-    open: ['#ecebe6', '#e8e7e2'],
-  };
+  // (the floor colours per room are in THEMES)
   const TILE_JOINTS = new Set(['hall', 'open']);
 
   const CHECKER_TILES = 2;
+
+  // Dark appearance: soft warm pools of light in the three rooms along the top, one every ~9 tiles
+  function drawLampLight(ctx, world) {
+    const rooms = new Map();
+    for (let y = 0; y < world.rows; y++) {
+      for (let x = 0; x < world.cols; x++) {
+        const zone = world.zoneAt(x, y);
+        if (zone !== 'office' && zone !== 'lounge' && zone !== 'meeting') continue;
+        const box = rooms.get(zone) || { x0: x, x1: x, y0: y, y1: y };
+        rooms.set(zone, { x0: Math.min(box.x0, x), x1: Math.max(box.x1, x), y0: Math.min(box.y0, y), y1: Math.max(box.y1, y) });
+      }
+    }
+    for (const box of rooms.values()) {
+      const width = box.x1 - box.x0 + 1;
+      const count = Math.max(1, Math.round(width / 9));
+      const cy = ((box.y0 + box.y1 + 1) / 2) * TILE;
+      for (let i = 0; i < count; i++) {
+        const cx = (box.x0 + (width * (i + 0.5)) / count) * TILE;
+        const radius = Math.min(width / count, box.y1 - box.y0 + 1) * TILE * 0.75;
+        const pool = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+        pool.addColorStop(0, theme.lamps);
+        pool.addColorStop(1, 'rgba(255,205,140,0)');
+        ctx.fillStyle = pool;
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      }
+    }
+  }
 
   function drawFloorAndWalls(ctx, world) {
     const { grid } = world;
     for (let y = 0; y < world.rows; y++) {
       for (let x = 0; x < world.cols; x++) {
         const zone = world.zoneAt(x, y);
-        const colors = FLOOR_COLORS[zone];
+        const colors = theme.floors[zone];
         ctx.fillStyle = colors[(Math.floor(x / CHECKER_TILES) + Math.floor(y / CHECKER_TILES)) % 2];
         ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
         if (TILE_JOINTS.has(zone)) {
-          ctx.fillStyle = 'rgba(0,0,0,0.05)';
+          ctx.fillStyle = theme.joint;
           ctx.fillRect(x * TILE, y * TILE, TILE, 1);
           ctx.fillRect(x * TILE, y * TILE, 1, TILE);
         }
       }
     }
     for (const item of world.decor) if (item.kind === 'rug') drawDecor(ctx, item);
+    if (theme.lamps) drawLampLight(ctx, world);
     const isWall = (x, y) => y >= 0 && y < world.rows && x >= 0 && x < world.cols && grid[y][x] === window.World.WALL;
     for (let y = 0; y < world.rows; y++) {
       for (let x = 0; x < world.cols; x++) {
@@ -1056,17 +1130,17 @@
         if (!isWall(x, y)) continue;
         const left = x * TILE;
         const top = y * TILE;
-        ctx.fillStyle = '#4a5261';
+        ctx.fillStyle = theme.wall.body;
         ctx.fillRect(left, top, TILE, TILE);
-        ctx.fillStyle = '#5b6473';
+        ctx.fillStyle = theme.wall.top;
         ctx.fillRect(left, top, TILE, 3);
         if (!isWall(x, y + 1) && y + 1 < world.rows) {
           const front = ctx.createLinearGradient(0, top + TILE * 0.4, 0, top + TILE);
-          front.addColorStop(0, '#6a7383');
-          front.addColorStop(1, '#4b5260');
+          front.addColorStop(0, theme.wall.front[0]);
+          front.addColorStop(1, theme.wall.front[1]);
           ctx.fillStyle = front;
           ctx.fillRect(left, top + TILE * 0.4, TILE, TILE * 0.6);
-          ctx.fillStyle = '#2f343d';
+          ctx.fillStyle = theme.wall.base;
           ctx.fillRect(left, top + TILE - 3, TILE, 3);
         }
         const outer = y === 0 || y === world.rows - 1 || x === 0 || x === world.cols - 1;
@@ -1115,20 +1189,20 @@
     const horizontal = y === 0 || y === world.rows - 1;
     const pane = horizontal ? { x: left, y: top + 6, w: TILE, h: TILE - 10 } : { x: left + 9, y: top, w: 14, h: TILE };
     const glass = ctx.createLinearGradient(pane.x, pane.y, pane.x + pane.w, pane.y + pane.h);
-    glass.addColorStop(0, '#d6eefa');
-    glass.addColorStop(1, '#8cc4e6');
-    ctx.fillStyle = '#e5e7eb';
+    glass.addColorStop(0, theme.window.glass[0]);
+    glass.addColorStop(1, theme.window.glass[1]);
+    ctx.fillStyle = theme.window.frame;
     ctx.fillRect(pane.x, pane.y, pane.w, pane.h);
     ctx.fillStyle = glass;
     ctx.fillRect(pane.x + 2, pane.y + 2, pane.w - 4, pane.h - 4);
-    ctx.fillStyle = '#e5e7eb';
+    ctx.fillStyle = theme.window.frame;
     if (horizontal) ctx.fillRect(pane.x + pane.w / 2 - 1, pane.y, 2, pane.h);
     else ctx.fillRect(pane.x, pane.y + pane.h / 2 - 1, pane.w, 2);
     ctx.save();
     ctx.beginPath();
     ctx.rect(pane.x + 2, pane.y + 2, pane.w - 4, pane.h - 4);
     ctx.clip();
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.strokeStyle = theme.window.shine;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(pane.x + 4, pane.y + pane.h);
@@ -1137,7 +1211,7 @@
     ctx.restore();
     if (y === 0) {
       const light = ctx.createLinearGradient(0, TILE, 0, TILE * 2.6);
-      light.addColorStop(0, 'rgba(255,250,220,0.22)');
+      light.addColorStop(0, theme.window.daylight);
       light.addColorStop(1, 'rgba(255,250,220,0)');
       ctx.fillStyle = light;
       ctx.beginPath();
@@ -1152,11 +1226,10 @@
 
   // Every team area has the same light, neutral carpet: colour in the office means status only,
   // so a spare corner of a team can't be mistaken for a "done" cubicle. The big sign names the team.
-  const TEAM_CARPET = { carpet: '#e1e4ea', weave: '#d6dae2', edge: '#a3abb8' };
 
   function drawSpaceAreas(ctx, world) {
     for (const area of world.spaceAreas) {
-      const style = TEAM_CARPET;
+      const style = theme.teamCarpet;
       const x = area.x * TILE + 6;
       const y = area.y * TILE + 10;
       const w = area.w * TILE - 12;
@@ -1221,16 +1294,16 @@
       if (part.kind === 'back') {
         ctx.fillStyle = 'rgba(0,0,0,0.12)';
         ctx.fillRect(part.x, part.y + 7, part.w, 3);
-        ctx.fillStyle = '#d9d4cb';
+        ctx.fillStyle = theme.partition.face;
         ctx.fillRect(part.x, part.y, part.w, 7);
-        ctx.fillStyle = '#9b958b';
+        ctx.fillStyle = theme.partition.edge;
         ctx.fillRect(part.x, part.y, part.w, 2);
       } else {
         ctx.fillStyle = 'rgba(0,0,0,0.12)';
         ctx.fillRect(part.x + 4, part.y + 7, 3, part.h - 4);
-        ctx.fillStyle = '#d9d4cb';
+        ctx.fillStyle = theme.partition.face;
         ctx.fillRect(part.x, part.y, 4, part.h);
-        ctx.fillStyle = '#9b958b';
+        ctx.fillStyle = theme.partition.edge;
         ctx.fillRect(part.x, part.y, 1.5, part.h);
       }
     }
@@ -1887,5 +1960,6 @@
     drawDeskRug,
     drawCubicle,
     drawPlayerMarker,
+    setTheme,
   };
 })();

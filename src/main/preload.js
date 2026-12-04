@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('office', {
   getFollowFocus: () => ipcRenderer.invoke('follow-focus:get'),
   onFollowFocus: (callback) => subscribe('follow-focus', callback),
   getAnimations: () => ipcRenderer.invoke('animations:get'),
+  getTheme: () => ipcRenderer.invoke('theme:get'),
+  onTheme: (callback) => subscribe('theme', callback),
   getTerminalFontSize: () => ipcRenderer.invoke('terminal-font-size:get'),
   saveTerminalFontSize: (size) => ipcRenderer.send('terminal-font-size:set', size),
   onTerminalFont: (callback) => subscribe('terminal-font', callback),
