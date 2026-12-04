@@ -497,7 +497,11 @@
     const nameSize = 11 / scale;
     const taskSize = 9.5 / scale;
     const lineGap = 1.5 / scale;
-    const maxWidth = highlighted ? 8 * TILE : 4.4 * TILE - 16 / scale;
+    // At its desk the tag may use the whole cubicle (the neighbours sit behind the divider) and as
+    // many lines for the tab name as fit above the next cubicle; elsewhere it stays narrow.
+    const inCubicle = Boolean(character.atDesk && !highlighted);
+    const padding = 10 / scale;
+    const maxWidth = highlighted ? 8 * TILE : inCubicle ? 5 * TILE - 12 - padding : 4.4 * TILE - 16 / scale;
 
     ctx.save();
     ctx.textAlign = 'center';
@@ -505,19 +509,29 @@
     ctx.font = `600 ${nameSize}px -apple-system, system-ui, sans-serif`;
     // on a break in the lounge the tag is one short line: the name, no task
     const compact = Boolean(character.seated && character.target?.compactLabel);
-    // a name too long for the desk width goes below a small "Agent" line instead of being cut
-    const split = !highlighted && !compact && ctx.measureText(character.name).width > maxWidth && character.name.match(/^(Agent) (.+)$/);
-    const name = highlighted || compact ? character.name : fitName(ctx, split ? split[2] : character.name, maxWidth);
+    // A name too long for the width becomes "Agt. Name"; if even that is too long, the name goes
+    // below a small "Agent" line instead of being cut.
+    const tooWide = (text) => ctx.measureText(text).width > maxWidth;
+    const agentName = !highlighted && !compact && tooWide(character.name) && character.name.match(/^(Agent) (.+)$/);
+    const short = agentName && !tooWide(`Agt. ${agentName[2]}`) ? `Agt. ${agentName[2]}` : null;
+    const split = agentName && !short ? agentName : null;
+    const name = highlighted || compact ? character.name : short || fitName(ctx, split ? split[2] : character.name, maxWidth);
     const nameWidth = ctx.measureText(name).width;
     const prefixSize = taskSize;
     ctx.font = `600 ${prefixSize}px -apple-system, system-ui, sans-serif`;
     const prefixWidth = split ? ctx.measureText(split[1]).width : 0;
     const prefixHeight = split ? prefixSize + lineGap : 0;
     ctx.font = `${taskSize}px -apple-system, system-ui, sans-serif`;
-    const taskLines = character.task && !compact ? wrapLines(ctx, character.task, maxWidth, 2) : [];
+    let maxLines = 2;
+    if (inCubicle) {
+      const room = (character.y + 3) * TILE - 4 - py; // down to the back wall of the cubicle below
+      const fixed = prefixHeight + nameSize + 4 / scale;
+      maxLines = Math.max(2, Math.min(4, Math.floor((room - fixed) / (taskSize + lineGap))));
+    }
+    const taskLines = character.task && !compact ? wrapLines(ctx, character.task, maxWidth, maxLines) : [];
     const taskWidth = Math.max(0, ...taskLines.map((line) => ctx.measureText(line).width));
     const showDot = Boolean(character.status && !character.atDesk && !character.inLounge);
-    const width = Math.max(nameWidth + (showDot ? 12 / scale : 0), prefixWidth, taskWidth) + 10 / scale;
+    const width = Math.max(nameWidth + (showDot ? 12 / scale : 0), prefixWidth, taskWidth) + padding;
     const height = prefixHeight + nameSize + 4 / scale + taskLines.length * (taskSize + lineGap);
     const box = { x: px - width / 2, w: width, h: height };
     const clashes = (y) => placed.some((other) => box.x < other.x + other.w && other.x < box.x + box.w && y < other.y + other.h && other.y < y + box.h);
