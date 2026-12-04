@@ -561,17 +561,33 @@
   window.office.onTheme(applyTheme);
   let staticKey = '';
 
+  // Furniture nobody uses right now is drawn faint, so the eye goes to where something happens:
+  // pods nobody meets in, desks without an agent (desk and chair) and the waiting chairs in the hall
+  // beyond those taken by agents queueing for me.
+  function unusedFurniture() {
+    const usedPods = new Set(groupRooms.values());
+    const emptyPods = world.pods.filter((pod) => !usedPods.has(pod.id));
+    const inEmptyPod = (x, y) => emptyPods.some((pod) => Sprites.podContains(pod, x, y));
+    const emptyDeskChairs = new Set(world.desks.filter((desk) => !agentByKey(desk.ownerKey)).map((desk) => desk.chair));
+    const queueing = Math.max(0, snapshot.agents.filter((agent) => agent.status === 'blocked').length - 1);
+    const unusedChair = (chair) => {
+      if (emptyDeskChairs.has(chair)) return true;
+      const queueIndex = world.queueSpots.indexOf(chair);
+      if (queueIndex >= 0) return queueIndex >= queueing;
+      return inEmptyPod(chair.x, chair.y);
+    };
+    const key = [[...usedPods].sort().join(), [...emptyDeskChairs].map((chair) => `${chair.x},${chair.y}`).join(), queueing].join('/');
+    return { emptyPods, inEmptyPod, unusedChair, key };
+  }
+
   function drawStaticLayer(ratio) {
     const counts = {};
     for (const agent of snapshot.agents) counts[agent.status] = (counts[agent.status] || 0) + 1;
     const width = world.cols * TILE;
     const height = world.rows * TILE;
     const factor = ratio * scale;
-    // pods nobody meets in are drawn faint, so a big empty open space stays calm
-    const usedPods = new Set(groupRooms.values());
-    const emptyPods = world.pods.filter((pod) => !usedPods.has(pod.id));
-    const inEmptyPod = (x, y) => emptyPods.some((pod) => Sprites.podContains(pod, x, y));
-    const key = [themeName, world.signature, world.cols, world.rows, factor.toFixed(4), JSON.stringify(counts), snapshot.subagents.length, [...usedPods].sort().join()].join('|');
+    const { emptyPods, inEmptyPod, unusedChair, key: unusedKey } = unusedFurniture();
+    const key = [themeName, world.signature, world.cols, world.rows, factor.toFixed(4), JSON.stringify(counts), snapshot.subagents.length, unusedKey].join('|');
     if (key !== staticKey) {
       staticKey = key;
       staticLayer.width = Math.ceil(width * factor);
@@ -592,14 +608,16 @@
       Sprites.drawMeetingTable(layer, world);
       const faintly = (faint, draw) => {
         layer.save();
-        if (faint) layer.globalAlpha = Sprites.EMPTY_POD_ALPHA;
+        if (faint) layer.globalAlpha = Sprites.UNUSED_ALPHA;
         draw();
         layer.restore();
       };
       for (const pod of world.pods) faintly(emptyPods.includes(pod), () => Sprites.drawTable(layer, pod.table));
       Sprites.drawGlassWalls(layer, world, inEmptyPod);
+      const deskChairs = new Set(world.desks.map((desk) => desk.chair));
       for (const chair of world.chairs) {
-        faintly(inEmptyPod(chair.x, chair.y), () => {
+        if (deskChairs.has(chair)) continue; // drawn with its cubicle every frame
+        faintly(unusedChair(chair), () => {
           Sprites.drawChair(layer, chair, 'seat');
           if (!Sprites.chairBackInFront(chair)) Sprites.drawChair(layer, chair, 'back');
         });
@@ -642,7 +660,13 @@
       Sprites.drawCubicle(ctx, desk, world, state);
       if (agent && awayFromDesk(agent)) Sprites.drawDeskRug(ctx, desk, agent, loungeSeatByKey.has(agent.key));
     }
-    for (const desk of world.desks) Sprites.drawDesk(ctx, desk, agentByKey(desk.ownerKey), now);
+    for (const desk of world.desks) {
+      const agent = agentByKey(desk.ownerKey);
+      ctx.save();
+      if (!agent) ctx.globalAlpha = Sprites.UNUSED_ALPHA;
+      Sprites.drawDesk(ctx, desk, agent, now);
+      ctx.restore();
+    }
     Sprites.drawSpaceSigns(ctx, world, scale); // on top of the cubicle colours
     Sprites.drawRoomSigns(ctx, world, scale);
 
@@ -655,7 +679,14 @@
     }
     const drawn = [...characters.values(), player].sort((a, b) => a.y - b.y);
     for (const character of drawn) Sprites.drawCharacter(ctx, character, now);
-    for (const chair of world.chairs) if (Sprites.chairBackInFront(chair)) Sprites.drawChair(ctx, chair, 'back');
+    const { unusedChair } = unusedFurniture();
+    for (const chair of world.chairs) {
+      if (!Sprites.chairBackInFront(chair)) continue;
+      ctx.save();
+      if (unusedChair(chair)) ctx.globalAlpha = Sprites.UNUSED_ALPHA;
+      Sprites.drawChair(ctx, chair, 'back');
+      ctx.restore();
+    }
     const placed = [];
     for (const character of [...drawn].sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x)) {
       if (character === player) continue; // the alien gets its marker above the head instead

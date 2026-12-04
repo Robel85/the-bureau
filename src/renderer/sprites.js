@@ -602,8 +602,11 @@
     ctx.fillStyle = theme.cubicleTints[state] || theme.cubicleTints.empty;
     ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     ctx.restore();
+    ctx.save();
+    if (state === 'empty') ctx.globalAlpha = UNUSED_ALPHA; // a desk without an agent
     drawChair(ctx, desk.chair, 'seat');
     drawChair(ctx, desk.chair, 'back');
+    ctx.restore();
   }
 
   // A rug in front of the desk of an agent who is away (on a break, in a meeting, at my door):
@@ -1273,7 +1276,7 @@
     }
   }
 
-  const EMPTY_POD_ALPHA = 0.4;
+  const UNUSED_ALPHA = 0.4;
 
   // a pod's glass runs from its corner (in its id) six tiles across and five down
   function podContains(pod, x, y) {
@@ -1295,7 +1298,7 @@
       for (let x = 0; x < world.cols; x++) {
         if (!isGlass(x, y)) continue;
         ctx.save();
-        if (faint(x, y)) ctx.globalAlpha = EMPTY_POD_ALPHA;
+        if (faint(x, y)) ctx.globalAlpha = UNUSED_ALPHA;
         const left = x * TILE;
         const top = y * TILE;
         const horizontal = isGlass(x - 1, y) || isGlass(x + 1, y);
@@ -2117,7 +2120,7 @@
     drawFloorAndWalls,
     drawGlassWalls,
     podContains,
-    EMPTY_POD_ALPHA,
+    UNUSED_ALPHA,
     drawTable,
     drawUfo,
     drawSpaceAreas,
