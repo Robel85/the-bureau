@@ -597,6 +597,10 @@
       y1 = Math.min(y1, (area.y + area.h) * TILE - 8);
     }
     ctx.save();
+    if (area) {
+      roundRect(ctx, area.x * TILE + 6, area.y * TILE + 10, area.w * TILE - 12, area.h * TILE - 18, AREA_RADIUS);
+      ctx.clip();
+    }
     ctx.fillStyle = theme.cubicleTints[state] || theme.cubicleTints.empty;
     ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     ctx.restore();
@@ -1262,6 +1266,33 @@
         const top = y * TILE;
         const horizontal = isGlass(x - 1, y) || isGlass(x + 1, y);
         const vertical = isGlass(x, y - 1) || isGlass(x, y + 1);
+        const dx = isGlass(x + 1, y) ? 1 : isGlass(x - 1, y) ? -1 : 0;
+        const dy = isGlass(x, y + 1) ? 1 : isGlass(x, y - 1) ? -1 : 0;
+        const corner = dx && dy && !(isGlass(x - dx, y) || isGlass(x, y - dy));
+        if (corner) {
+          // a corner of a pod: the glass bends round in a quarter circle from one side to the other
+          const cx = left + TILE / 2 + (dx * TILE) / 2;
+          const cy = top + TILE / 2 + (dy * TILE) / 2;
+          const arc = (r) => {
+            ctx.moveTo(cx - dx * r, cy);
+            ctx.arcTo(cx - dx * r, cy - dy * r, cx, cy - dy * r, r);
+          };
+          ctx.beginPath();
+          arc(21);
+          ctx.lineTo(cx, cy - dy * 11);
+          ctx.arcTo(cx - dx * 11, cy - dy * 11, cx - dx * 11, cy, 11);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(195,205,212,0.42)';
+          ctx.fill();
+          ctx.beginPath();
+          arc(20.5);
+          arc(11.5);
+          ctx.strokeStyle = '#9aa5ad';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
         ctx.fillStyle = 'rgba(0,0,0,0.08)';
         if (horizontal) ctx.fillRect(left, top + 21, TILE, 4);
         if (horizontal) bar(isGlass(x - 1, y) ? left : left + 11, top + 11, isGlass(x - 1, y) && isGlass(x + 1, y) ? TILE : TILE - 11, 10);
@@ -1331,8 +1362,12 @@
       const w = area.w * TILE - 12;
       const h = area.h * TILE - 18;
 
+      ctx.save();
       ctx.fillStyle = style.edge;
-      ctx.fillRect(x, y, w, h);
+      roundRect(ctx, x, y, w, h, AREA_RADIUS);
+      ctx.fill();
+      roundRect(ctx, x + 3, y + 3, w - 6, h - 6, AREA_RADIUS - 3);
+      ctx.clip();
       ctx.fillStyle = style.carpet;
       ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
       ctx.fillStyle = style.weave;
@@ -1342,9 +1377,12 @@
           ctx.fillRect(x + 3 + col * 8, y + 3 + row * 8, Math.min(8, w - 6 - col * 8), Math.min(8, h - 6 - row * 8));
         }
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
   }
+
+  // corner radius of the team areas (in world pixels, a tile is 32), about that of the rugs
+  const AREA_RADIUS = 10;
 
   // The team's name on a big plate standing on the top edge of its area, in the free row above it. Like the name tags it keeps
   // its size on screen however small the office is drawn, since this is where you look for a team.
