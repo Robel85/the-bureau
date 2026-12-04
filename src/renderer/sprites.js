@@ -1395,10 +1395,10 @@
       if (!area.label) continue;
       // at most about two rows high (the free row above the team and a little above that), so a
       // tiny office shrinks the plate a little instead of letting it reach into the hall
-      const fit = Math.min(1, (2 * TILE - 8) / (30 / scale));
-      const size = (18 / scale) * fit;
-      const padX = (12 / scale) * fit;
-      const height = (30 / scale) * fit;
+      const fit = Math.min(1, (2 * TILE - 8) / (25 / scale));
+      const size = (15 / scale) * fit;
+      const padX = (10 / scale) * fit;
+      const height = (25 / scale) * fit;
       ctx.save();
       ctx.font = `800 ${size}px -apple-system, system-ui, sans-serif`;
       const width = ctx.measureText(area.label).width + padX * 2;
@@ -1986,17 +1986,20 @@
     }
   }
 
+  // Room names a little larger than the agents' name tags and smaller than the team plates; in a
+  // small office they shrink so the plate stays within the wall.
   function drawRoomSigns(ctx, world, scale) {
+    const fit = Math.min(1, (TILE - 2) / (19 / scale));
     ctx.save();
-    ctx.font = `600 ${10 / scale}px -apple-system, system-ui, sans-serif`;
+    ctx.font = `600 ${(12 / scale) * fit}px -apple-system, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const sign of world.signs) {
       const x = sign.x * TILE;
       const y = sign.y * TILE;
       {
-        const width = ctx.measureText(sign.text).width + 14 / scale;
-        const height = 16 / scale;
+        const width = ctx.measureText(sign.text).width + (16 / scale) * fit;
+        const height = (19 / scale) * fit;
         ctx.fillStyle = 'rgba(20,22,28,0.85)';
         roundRect(ctx, x - width / 2, y - height / 2, width, height, 4 / scale);
         ctx.fill();
