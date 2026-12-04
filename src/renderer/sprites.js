@@ -38,6 +38,7 @@
         open: ['#ecebe6', '#e8e7e2'],
       },
       joint: 'rgba(0,0,0,0.05)',
+      parquetGap: 'rgba(80,55,30,0.16)',
       wall: { body: '#4a5261', top: '#5b6473', front: ['#6a7383', '#4b5260'], base: '#2f343d' },
       partition: { face: '#d9d4cb', edge: '#9b958b' },
       teamCarpet: { carpet: '#e1e4ea', weave: '#d6dae2', edge: '#a3abb8' },
@@ -64,6 +65,7 @@
         open: ['#23262b', '#212428'],
       },
       joint: 'rgba(255,255,255,0.035)',
+      parquetGap: 'rgba(0,0,0,0.3)',
       wall: { body: '#14171c', top: '#1d2128', front: ['#2a2f38', '#1a1d23'], base: '#0a0c0f' },
       partition: { face: '#5d6470', edge: '#3c424c' },
       teamCarpet: { carpet: '#2a2e35', weave: '#2e333b', edge: '#4a515d' },
@@ -1070,6 +1072,59 @@
 
   const CHECKER_TILES = 2;
 
+  // Herringbone parquet in the rooms along the top (the open floor keeps its quiet tiles). Planks
+  // are 16 x 4 px in three nearly equal tones with fine joints, so the pattern reads as texture,
+  // not as something to look at. Layout: a band of planks stepping diagonally (a horizontal one,
+  // then a vertical one below its left end, one unit further right and down each time), repeated
+  // every two plank lengths to the side.
+  const PARQUET_ZONES = ['office', 'lounge', 'meeting'];
+  const PLANK = 4; // plank width in px
+  const PLANK_LEN = 4; // plank length in plank widths
+
+  function drawParquet(ctx, world) {
+    for (const zone of PARQUET_ZONES) {
+      let box = null;
+      ctx.save();
+      ctx.beginPath();
+      for (let y = 0; y < world.rows; y++) {
+        for (let x = 0; x < world.cols; x++) {
+          if (world.zoneAt(x, y) !== zone || world.grid[y][x] === window.World.WALL) continue;
+          ctx.rect(x * TILE, y * TILE, TILE, TILE);
+          box = box ? { x0: Math.min(box.x0, x), x1: Math.max(box.x1, x), y0: Math.min(box.y0, y), y1: Math.max(box.y1, y) } : { x0: x, x1: x, y0: y, y1: y };
+        }
+      }
+      if (!box) {
+        ctx.restore();
+        continue;
+      }
+      ctx.clip();
+      const [a, b] = theme.floors[zone];
+      const tones = [a, b, shade(a, 5)];
+      const u = PLANK;
+      const L = PLANK_LEN;
+      const ux0 = Math.floor((box.x0 * TILE) / u) - L;
+      const ux1 = Math.ceil(((box.x1 + 1) * TILE) / u) + L;
+      const uy0 = Math.floor((box.y0 * TILE) / u) - L;
+      const uy1 = Math.ceil(((box.y1 + 1) * TILE) / u) + L;
+      ctx.strokeStyle = theme.parquetGap;
+      ctx.lineWidth = 0.6;
+      for (let n = Math.floor((ux0 - uy1) / (2 * L)) - 1; n <= Math.ceil((ux1 - uy0) / (2 * L)) + 1; n++) {
+        for (let k = uy0; k <= uy1; k++) {
+          const bx = k + n * 2 * L;
+          if (bx + L < ux0 || bx > ux1) continue;
+          const tone = tones[Math.abs((k * 7 + n * 13) % 3)];
+          ctx.fillStyle = tone;
+          ctx.fillRect(bx * u, k * u, L * u, u);
+          ctx.strokeRect(bx * u, k * u, L * u, u);
+          ctx.fillStyle = tones[Math.abs((k * 5 + n * 11 + 1) % 3)];
+          ctx.fillRect(bx * u, (k + 1) * u, u, L * u);
+          ctx.strokeRect(bx * u, (k + 1) * u, u, L * u);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
   // Dark appearance: soft warm pools of light in the three rooms along the top, one every ~9 tiles
   function drawLampLight(ctx, world) {
     const rooms = new Map();
@@ -1113,6 +1168,7 @@
       }
     }
     for (const item of world.decor) if (item.kind === 'rug') drawDecor(ctx, item);
+    drawParquet(ctx, world);
     if (theme.lamps) drawLampLight(ctx, world);
     const isWall = (x, y) => y >= 0 && y < world.rows && x >= 0 && x < world.cols && grid[y][x] === window.World.WALL;
     for (let y = 0; y < world.rows; y++) {
