@@ -1169,6 +1169,10 @@
 
   // The team's name on a big plate standing on the top edge of its area, in the free row above it. Like the name tags it keeps
   // its size on screen however small the office is drawn, since this is where you look for a team.
+  // Each team's plate has its own colour: dark and saturated, so it can't be mistaken for the light
+  // status tints of the cubicles. They repeat after the eighth team.
+  const SIGN_COLORS = ['#5b21b6', '#0f766e', '#9f1239', '#1e3a8a', '#78350f', '#86198f', '#3f6212', '#334155'];
+
   function drawSpaceSigns(ctx, world, scale = 1) {
     for (const area of world.spaceAreas) {
       if (!area.label) continue;
@@ -1186,7 +1190,7 @@
       ctx.shadowColor = 'rgba(0,0,0,0.3)';
       ctx.shadowBlur = 4 / scale;
       ctx.shadowOffsetY = 1.5 / scale;
-      ctx.fillStyle = '#1f2937';
+      ctx.fillStyle = SIGN_COLORS[area.colorIndex % SIGN_COLORS.length];
       roundRect(ctx, x, y, width, height, 6 / scale);
       ctx.fill();
       ctx.shadowColor = 'transparent';
