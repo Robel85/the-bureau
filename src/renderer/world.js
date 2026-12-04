@@ -34,9 +34,12 @@
   const MAX_ROOM_WIDTH = 20;
 
   const RESERVED_DESKS = 1; // a team always has a free desk for its next tab
-  const columnsFor = (desks) => (desks <= 4 ? 2 : 3);
+  // All teams are at most maxRows desks deep (2, 3 or 4, whatever fits the window best), so the
+  // teams of a band end at about the same line; a bigger team gets wider instead of deeper.
+  const MAX_ROWS_CHOICES = [2, 3, 4];
+  const columnsFor = (desks, maxRows) => Math.max(2, Math.ceil(desks / maxRows));
 
-  function planSpaces(agents, memory = {}, cols = MIN_COLS, roomHeight = ROOM_HEIGHTS[0]) {
+  function planSpaces(agents, memory = {}, cols = MIN_COLS, roomHeight = ROOM_HEIGHTS[0], maxRows = 3) {
     const openSpaceRight = cols - 3; // the same free column along the right wall as along the left
     const sorted = [...agents].sort(
       (a, b) => a.spaceNumber - b.spaceNumber || a.tabNumber - b.tabNumber || a.paneId.localeCompare(b.paneId),
@@ -53,8 +56,8 @@
     let y = top;
     let bandHeight = 0;
     [...groups.values()].forEach((group, colorIndex) => {
-      const members = assignSeats(group, memory);
-      const cols = columnsFor(members.length);
+      const members = assignSeats(group, memory, maxRows);
+      const cols = columnsFor(members.length, maxRows);
       const rows = Math.ceil(members.length / cols);
       const width = cols * SLOT_W;
       if (x > OPEN_SPACE_LEFT && x + width > openSpaceRight) {
@@ -69,25 +72,42 @@
     });
     for (const spaceId of Object.keys(memory)) if (!groups.has(spaceId)) delete memory[spaceId];
     const bottom = Math.max(y + bandHeight, top + 3 * SLOT_H);
-    return { cols, blocks, bottom, roomHeight, top, signature: JSON.stringify({ cols, roomHeight, blocks }) };
+    return { cols, blocks, bottom, roomHeight, top, maxRows, signature: JSON.stringify({ cols, roomHeight, blocks }) };
+  }
+
+  // free cubicle area below the shorter teams of each band
+  function holesIn(plan) {
+    const bands = new Map();
+    for (const block of plan.blocks) bands.set(block.y, [...(bands.get(block.y) || []), block]);
+    let holes = 0;
+    for (const blocks of bands.values()) {
+      const deepest = Math.max(...blocks.map((block) => block.rows));
+      for (const block of blocks) holes += (deepest - block.rows) * block.cols;
+    }
+    return holes;
   }
 
   function planForAspect(agents, memory, aspect) {
+    // try widths and depths on a copy of the seat memory; only the chosen plan may change it
     let best = null;
     let bestScale = 0;
-    for (let cols = MIN_COLS; cols <= MAX_COLS; cols += 2) {
-      const draft = planSpaces(agents, memory, cols);
-      const plan = planSpaces(agents, memory, cols, roomHeightFor(draft.bottom - draft.top));
-      const fitScale = Math.min(aspect / cols, 1 / (plan.bottom + 2));
-      if (fitScale >= bestScale * (1 - 1e-6)) {
-        best = plan;
-        bestScale = Math.max(bestScale, fitScale);
+    for (const maxRows of MAX_ROWS_CHOICES) {
+      for (let cols = MIN_COLS; cols <= MAX_COLS; cols += 2) {
+        const draft = planSpaces(agents, structuredClone(memory), cols, ROOM_HEIGHTS[0], maxRows);
+        const roomHeight = roomHeightFor(draft.bottom - draft.top);
+        const plan = planSpaces(agents, structuredClone(memory), cols, roomHeight, maxRows);
+        const fitScale = Math.min(aspect / cols, 1 / (plan.bottom + 2));
+        const tie = best && Math.abs(fitScale - bestScale) <= bestScale * 1e-6;
+        if (!best || fitScale > bestScale * (1 + 1e-6) || (tie && holesIn(plan) <= holesIn(best))) {
+          best = plan;
+          bestScale = Math.max(bestScale, fitScale);
+        }
       }
     }
-    return best;
+    return planSpaces(agents, memory, best.cols, best.roomHeight, best.maxRows);
   }
 
-  function assignSeats(group, memory) {
+  function assignSeats(group, memory, maxRows) {
     const space = memory[group.id] || { capacity: 0, slots: {} };
     memory[group.id] = space;
     for (const key of Object.keys(space.slots)) if (!group.keys.includes(key)) delete space.slots[key];
@@ -104,8 +124,9 @@
     // full row. So a new or closed tab only rearranges the office when a row fills up or empties,
     // and each team is a full rectangle.
     const needed = Math.max(highest, group.keys.length + RESERVED_DESKS);
-    const fullRows = (count) => Math.ceil(count / columnsFor(count)) * columnsFor(count);
-    if (space.capacity < needed || space.capacity >= fullRows(needed) + columnsFor(space.capacity)) space.capacity = fullRows(needed);
+    const fullRows = (count) => Math.ceil(count / columnsFor(count, maxRows)) * columnsFor(count, maxRows);
+    const tooBig = space.capacity >= fullRows(needed) + columnsFor(space.capacity, maxRows);
+    if (space.capacity < needed || tooBig || space.capacity !== fullRows(space.capacity)) space.capacity = fullRows(needed);
     const seats = new Array(space.capacity).fill(null);
     for (const [key, slot] of Object.entries(space.slots)) seats[slot] = key;
     return seats;
@@ -444,8 +465,9 @@
       for (let x0 = left; x0 + POD_CELL_W - 2 <= right; x0 += POD_CELL_W) if (fits(x0, y0)) spots.push({ x: x0, y: y0 });
     }
     if (!spots.length) return [];
-    // Of all the places a pod would fit, take the wanted number as one group: around the place with
-    // the most other places close by (ties: the one nearer the entrance), the nearest ones first.
+    // Of all the places a pod would fit, take the wanted number as one group: starting at the place
+    // with the most other places close by (ties: the one nearer the entrance), it grows only into
+    // neighbouring places, the ones nearest to its start first; with none left it stays smaller.
     const wanted = podsFor(agentCount);
     const near = (a, b) => Math.abs(a.x - b.x) <= 2 * POD_CELL_W && Math.abs(a.y - b.y) <= 2 * POD_CELL_H;
     const toEntrance = (spot) => Math.hypot(spot.x + 3 - plan.cols / 2, spot.y + 3 - rows);
@@ -458,9 +480,17 @@
         best = score;
       }
     }
-    const chosen = [...spots]
-      .sort((a, b) => Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y))
-      .slice(0, wanted);
+    const neighbours = (a, b) =>
+      (a.y === b.y && Math.abs(a.x - b.x) === POD_CELL_W) || (a.x === b.x && Math.abs(a.y - b.y) === POD_CELL_H);
+    const fromAnchor = (spot) => Math.hypot(spot.x - anchor.x, spot.y - anchor.y);
+    const chosen = [anchor];
+    while (chosen.length < wanted) {
+      const next = spots
+        .filter((spot) => !chosen.includes(spot) && chosen.some((taken) => neighbours(spot, taken)))
+        .sort((a, b) => fromAnchor(a) - fromAnchor(b))[0];
+      if (!next) break;
+      chosen.push(next);
+    }
     // then the whole group moves sideways (as far as every pod still fits) to the middle of the free
     // stretch it stands in, in the row of its anchor
     let stretchLeft = anchor.x;
