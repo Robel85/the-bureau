@@ -1167,8 +1167,8 @@
         }
       }
     }
+    drawParquet(ctx, world); // under the rugs
     for (const item of world.decor) if (item.kind === 'rug') drawDecor(ctx, item);
-    drawParquet(ctx, world);
     if (theme.lamps) drawLampLight(ctx, world);
     const isWall = (x, y) => y >= 0 && y < world.rows && x >= 0 && x < world.cols && grid[y][x] === window.World.WALL;
     for (let y = 0; y < world.rows; y++) {
