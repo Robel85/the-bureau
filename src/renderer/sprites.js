@@ -547,7 +547,7 @@
     ctx.shadowBlur = 4 / scale;
     ctx.shadowOffsetY = 1 / scale;
     ctx.fillStyle = highlighted ? 'rgba(217,119,87,0.95)' : 'rgba(22,24,30,0.8)';
-    roundRect(ctx, px - width / 2, py, width, height, 5 / scale);
+    roundRect(ctx, px - width / 2, py, width, height, floatRadius(height, scale));
     ctx.fill();
     ctx.shadowColor = 'transparent';
 
@@ -618,12 +618,9 @@
     const h = 2 * TILE - 6;
     ctx.save();
     ctx.fillStyle = '#3d4658';
-    roundRect(ctx, x, y, w, h, 8);
+    roundRect(ctx, x, y, w, h, AREA_RADIUS);
     ctx.fill();
-    ctx.strokeStyle = '#e8c48a';
-    ctx.lineWidth = 2;
-    roundRect(ctx, x + 4, y + 4, w - 8, h - 8, 5);
-    ctx.stroke();
+    hairline(ctx, x, y, w, h, '#e8c48a');
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -743,7 +740,7 @@
     ctx.fillStyle = '#fff';
     ctx.strokeStyle = '#1f2937';
     ctx.lineWidth = 1 / scale;
-    roundRect(ctx, px - width / 2, py - height, width, height, 6 / scale);
+    roundRect(ctx, px - width / 2, py - height, width, height, floatRadius(height, scale));
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
@@ -897,6 +894,24 @@
   // information (an away agent's rug, the team plates)
   const BRASS = '#a8916e';
 
+  // Shapes follow three radii: small ones on furniture, AREA_RADIUS for everything lying on the
+  // floor (rugs, team areas, pods) and floatRadius for everything floating above it (tags, plates,
+  // bubbles): a pill when it is one line high, else a fixed on-screen radius.
+  function floatRadius(height, scale) {
+    return Math.min(height / 2, 12 / scale);
+  }
+
+  // the one fine edge a rug gets instead of a frame
+  function hairline(ctx, x, y, w, h, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, x + 0.75, y + 0.75, w - 1.5, h - 1.5, AREA_RADIUS - 0.75);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawHelpRug(ctx, item) {
     const [title, lines] = window.I18n.t('helpRugs')[item.help];
     const color = theme.rug;
@@ -906,17 +921,9 @@
     const h = item.h * TILE - 8;
     ctx.save();
     ctx.fillStyle = color;
-    roundRect(ctx, x, y, w, h, 10);
+    roundRect(ctx, x, y, w, h, AREA_RADIUS);
     ctx.fill();
-    ctx.strokeStyle = BRASS;
-    ctx.lineWidth = 3;
-    roundRect(ctx, x + 5, y + 5, w - 10, h - 10, 7);
-    ctx.stroke();
-    ctx.setLineDash([2, 4]);
-    ctx.lineWidth = 1;
-    roundRect(ctx, x + 10, y + 10, w - 20, h - 20, 5);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    hairline(ctx, x, y, w, h, BRASS);
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1042,17 +1049,9 @@
     const h = item.h * TILE - 8;
     ctx.save();
     ctx.fillStyle = theme.rug;
-    roundRect(ctx, x, y, w, h, 10);
+    roundRect(ctx, x, y, w, h, AREA_RADIUS);
     ctx.fill();
-    ctx.strokeStyle = BRASS;
-    ctx.lineWidth = 3;
-    roundRect(ctx, x + 5, y + 5, w - 10, h - 10, 7);
-    ctx.stroke();
-    ctx.setLineDash([2, 4]);
-    ctx.lineWidth = 1;
-    roundRect(ctx, x + 10, y + 10, w - 20, h - 20, 5);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    hairline(ctx, x, y, w, h, BRASS);
 
     ctx.fillStyle = '#f5deb3';
     ctx.font = '700 11px -apple-system, system-ui, sans-serif';
@@ -1397,7 +1396,7 @@
       // tiny office shrinks the plate a little instead of letting it reach into the hall
       const fit = Math.min(1, (2 * TILE - 8) / (25 / scale));
       const size = (15 / scale) * fit;
-      const padX = (10 / scale) * fit;
+      const padX = (13 / scale) * fit; // room for the round ends of the pill
       const height = (25 / scale) * fit;
       ctx.save();
       ctx.font = `800 ${size}px -apple-system, system-ui, sans-serif`;
@@ -1408,13 +1407,9 @@
       ctx.shadowBlur = 4 / scale;
       ctx.shadowOffsetY = 1.5 / scale;
       ctx.fillStyle = SIGN_COLORS[area.colorIndex % SIGN_COLORS.length];
-      roundRect(ctx, x, y, width, height, 6 / scale);
+      roundRect(ctx, x, y, width, height, height / 2);
       ctx.fill();
       ctx.shadowColor = 'transparent';
-      ctx.strokeStyle = '#e8c48a';
-      ctx.lineWidth = 1.5 / scale;
-      roundRect(ctx, x + 2.5 / scale, y + 2.5 / scale, width - 5 / scale, height - 5 / scale, 4 / scale);
-      ctx.stroke();
       ctx.fillStyle = '#f8fafc';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -1463,7 +1458,7 @@
           break;
         }
         ctx.fillStyle = 'rgba(140,60,50,0.35)';
-        roundRect(ctx, x + 4, y + 4, w - 8, h - 8, 8);
+        roundRect(ctx, x + 4, y + 4, w - 8, h - 8, AREA_RADIUS);
         ctx.fill();
         break;
       case 'plant': {
@@ -2001,7 +1996,7 @@
         const width = ctx.measureText(sign.text).width + (16 / scale) * fit;
         const height = (19 / scale) * fit;
         ctx.fillStyle = 'rgba(20,22,28,0.85)';
-        roundRect(ctx, x - width / 2, y - height / 2, width, height, 4 / scale);
+        roundRect(ctx, x - width / 2, y - height / 2, width, height, height / 2);
         ctx.fill();
       }
       ctx.fillStyle = '#e5e7eb';
