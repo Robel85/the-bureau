@@ -632,19 +632,30 @@
       }
       return fitName(ctx, text, w - 22);
     };
+    // a tab name too long for one line (even at a smaller size) is wrapped onto two
+    let taskLines = [];
+    if (agent.task) {
+      const single = fit(agent.task, 700, 13, 11);
+      taskLines = single === agent.task ? [single] : null;
+      if (!taskLines) {
+        ctx.font = '700 11px -apple-system, system-ui, sans-serif';
+        taskLines = wrapLines(ctx, agent.task, w - 22, 2);
+      }
+    }
+    const twoLines = taskLines.length === 2;
+    const whoY = twoLines ? y + 14 : y + 17.5;
+    const taskFont = ctx.font;
     const who = fit(onBreak ? `☕ ${agent.name}` : agent.name, 600, 10, 8);
     const whoWidth = ctx.measureText(who).width;
     ctx.fillStyle = STATUS_COLORS[agent.status] || STATUS_COLORS.unknown;
     ctx.beginPath();
-    ctx.arc(x + w / 2 - whoWidth / 2 - 6, y + 17, 3, 0, Math.PI * 2);
+    ctx.arc(x + w / 2 - whoWidth / 2 - 6, whoY - 0.5, 3, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#e8c48a';
-    ctx.fillText(who, x + w / 2 + 3, y + 17.5);
-    if (agent.task) {
-      const task = fit(agent.task, 700, 13, 9);
-      ctx.fillStyle = '#fdf4e3';
-      ctx.fillText(task, x + w / 2, y + 36);
-    }
+    ctx.fillText(who, x + w / 2 + 3, whoY);
+    ctx.font = taskFont;
+    ctx.fillStyle = '#fdf4e3';
+    taskLines.forEach((line, index) => ctx.fillText(line, x + w / 2, twoLines ? y + 30 + index * 13 : y + 36));
     ctx.restore();
   }
 
