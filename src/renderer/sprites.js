@@ -1167,19 +1167,22 @@
     }
   }
 
-  // The team's name on a big plate sitting on the top edge of its area. Like the name tags it keeps
+  // The team's name on a big plate standing on the top edge of its area, in the free row above it. Like the name tags it keeps
   // its size on screen however small the office is drawn, since this is where you look for a team.
   function drawSpaceSigns(ctx, world, scale = 1) {
     for (const area of world.spaceAreas) {
       if (!area.label) continue;
-      const size = 18 / scale;
-      const padX = 12 / scale;
-      const height = 30 / scale;
+      // at most about two rows high (the free row above the team and a little above that), so a
+      // tiny office shrinks the plate a little instead of letting it reach into the hall
+      const fit = Math.min(1, (2 * TILE - 8) / (30 / scale));
+      const size = (18 / scale) * fit;
+      const padX = (12 / scale) * fit;
+      const height = (30 / scale) * fit;
       ctx.save();
       ctx.font = `800 ${size}px -apple-system, system-ui, sans-serif`;
       const width = ctx.measureText(area.label).width + padX * 2;
       const x = area.x * TILE + 6;
-      const y = area.y * TILE + 10 - height / 2;
+      const y = area.y * TILE + 12 - height; // bottom edge on the cubicles' back wall, growing upwards
       ctx.shadowColor = 'rgba(0,0,0,0.3)';
       ctx.shadowBlur = 4 / scale;
       ctx.shadowOffsetY = 1.5 / scale;

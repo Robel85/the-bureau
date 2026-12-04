@@ -9,6 +9,7 @@
   const SLOT_H = 5;
   const BLOCK_GAP = 1;
   const BAND_GAP = 1;
+  const SIGN_ROWS = 1;
 
   const FLOOR = 0;
   const WALL = 1;
@@ -46,9 +47,10 @@
         y += bandHeight + BAND_GAP;
         bandHeight = 0;
       }
-      blocks.push({ label: group.label, colorIndex, x, y, cols, rows, members });
+      // one free row above each team for its name plate, so the plate never covers a desk
+      blocks.push({ label: group.label, colorIndex, x, y: y + SIGN_ROWS, cols, rows, members });
       x += width + BLOCK_GAP;
-      bandHeight = Math.max(bandHeight, rows * SLOT_H);
+      bandHeight = Math.max(bandHeight, SIGN_ROWS + rows * SLOT_H);
     });
     for (const spaceId of Object.keys(memory)) if (!groups.has(spaceId)) delete memory[spaceId];
     const bottom = Math.max(y + bandHeight, OPEN_SPACE_TOP + 3 * SLOT_H);
