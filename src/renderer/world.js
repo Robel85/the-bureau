@@ -4,8 +4,9 @@
   const MIN_COLS = 52;
   const MAX_COLS = 140;
   // The rooms along the top grow with the open space so they stay about 30 % of the office height
-  // (10, 14 or 18 rows). The open space starts below their wall and the two-row hall.
-  const ROOM_HEIGHTS = [10, 14, 18];
+  // (10 or 14 rows; taller, my office and the meeting room only stood empty). The open space starts
+  // below their wall and the two-row hall.
+  const ROOM_HEIGHTS = [10, 14];
   const ROOMS_SHARE = 0.3; // the rooms (with their wall) take about this share of the office height
 
   // the room height that brings the rooms closest to ROOMS_SHARE of the office for an open space this tall
@@ -30,6 +31,7 @@
   const GLASS = 5;
 
   const MIN_ROOM_WIDTH = 14;
+  const MAX_ROOM_WIDTH = 20;
 
   const RESERVED_DESKS = 1; // a team always has a free desk for its next tab
   const columnsFor = (desks) => (desks <= 4 ? 2 : 3);
@@ -112,7 +114,9 @@
   function buildWorld(plan = planSpaces([])) {
     const rows = plan.bottom + 2;
     const COLS = plan.cols;
-    const ROOM = Math.max(MIN_ROOM_WIDTH, Math.round(COLS / (2 + GOLDEN)));
+    // my office and the meeting room at most MAX_ROOM_WIDTH wide: their furniture doesn't grow, the
+    // lounge does (it fills with tables for the agents)
+    const ROOM = Math.min(MAX_ROOM_WIDTH, Math.max(MIN_ROOM_WIDTH, Math.round(COLS / (2 + GOLDEN))));
     const H = plan.roomHeight; // row of the wall below the rooms
     const TOP = plan.top;
     const OFFICE_RIGHT = ROOM - 1;
