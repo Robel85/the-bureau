@@ -268,11 +268,11 @@
     walkBeside(focused.key, character.target || character);
   }
 
-  // Walking over to an agent on my own (following its tab, or a click): if the agent heads
-  // somewhere else on the way (back to its desk, say), the alien changes course. Once there it
-  // stays put, and standing next to a neighbour does not open that neighbour's tab, which is
-  // only for places I walk to myself.
-  let escort = null; // { key, destination } while on the way
+  // Walking over to an agent on my own (following its tab, or a click): whenever the agent heads
+  // somewhere else, on the way or after I got there (from the lounge back to its desk, say), the
+  // alien goes along. That ends when I walk by hand or go to my office. Standing next to a
+  // neighbour does not open that neighbour's tab, which is only for places I walk to myself.
+  let escort = null; // { key, destination } while I keep an agent company
   let walkedByHand = false;
 
   function walkBeside(key, destination) {
@@ -286,8 +286,8 @@
   function updateEscort() {
     if (!escort) return;
     const character = characters.get(escort.key);
-    if (!character || character.leaving || !player.path.length) {
-      escort = null; // arrived, or the agent is gone
+    if (!character || character.leaving) {
+      escort = null; // the agent is gone
       return;
     }
     if (character.target && character.target !== escort.destination) walkBeside(escort.key, character.target);
