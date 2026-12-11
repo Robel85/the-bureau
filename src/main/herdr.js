@@ -41,9 +41,15 @@ async function pollHerdr() {
     herdr('workspace', 'list'),
   ]);
   const tabs = new Map(tabList.tabs.map((tab) => [tab.tab_id, tab]));
+  // a moved tab keeps its number, only its place in the list tells where it is now
+  const placeInSpace = new Map();
+  const tabPlace = new Map(tabList.tabs.map((tab) => {
+    placeInSpace.set(tab.workspace_id, (placeInSpace.get(tab.workspace_id) || 0) + 1);
+    return [tab.tab_id, placeInSpace.get(tab.workspace_id)];
+  }));
   const spaces = new Map(workspaceList.workspaces.map((workspace) => [workspace.workspace_id, workspace]));
   return agentList.agents
-    .map((herdrAgent) => toAgent(herdrAgent, tabs.get(herdrAgent.tab_id), spaces.get(herdrAgent.workspace_id)))
+    .map((herdrAgent) => toAgent(herdrAgent, tabs.get(herdrAgent.tab_id), tabPlace.get(herdrAgent.tab_id), spaces.get(herdrAgent.workspace_id)))
     .map(withFakeStatus);
 }
 
@@ -55,7 +61,7 @@ function withFakeStatus(agent) {
   return FAKE_STATUS[agent.paneId] ? { ...agent, status: FAKE_STATUS[agent.paneId] } : agent;
 }
 
-function toAgent(herdrAgent, tab, space) {
+function toAgent(herdrAgent, tab, tabPlace, space) {
   return {
     sessionId: herdrAgent.agent_session?.value || null,
     terminalId: herdrAgent.terminal_id,
@@ -65,7 +71,7 @@ function toAgent(herdrAgent, tab, space) {
     status: herdrAgent.agent_status || 'unknown',
     focused: Boolean(herdrAgent.focused),
     task: tab?.label || herdrAgent.terminal_title_stripped || herdrAgent.cwd,
-    tabNumber: tab?.number ?? 0,
+    tabNumber: tabPlace ?? 0,
     space: space?.label || herdrAgent.workspace_id,
     spaceNumber: space?.number ?? 0,
     cwd: herdrAgent.cwd,
