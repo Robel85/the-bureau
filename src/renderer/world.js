@@ -66,7 +66,7 @@
         bandHeight = 0;
       }
       // one free row above each team for its name plate, so the plate never covers a desk
-      blocks.push({ label: group.label, colorIndex, x, y: y + SIGN_ROWS, cols, rows, members });
+      blocks.push({ id: group.id, label: group.label, colorIndex, x, y: y + SIGN_ROWS, cols, rows, members });
       x += width + BLOCK_GAP;
       bandHeight = Math.max(bandHeight, SIGN_ROWS + rows * SLOT_H);
     });
@@ -295,6 +295,7 @@
     };
     for (const teamBlock of plan.blocks) {
       spaceAreas.push({
+        id: teamBlock.id,
         label: teamBlock.label,
         colorIndex: teamBlock.colorIndex,
         x: teamBlock.x,
